@@ -4,14 +4,17 @@ import { Smartphone, Tablet } from 'lucide-react';
 import { useEditorEvents } from '../../editor/hooks';
 import { STYLE_EVENT, ownStyles, setStyles } from '../../editor/styles';
 import { DEVICES } from '../../editor/config';
+import { isSpecial } from '../../library/components';
 import { useApp } from '../../store/app';
 import { useTheme } from '../../theme/state';
 import { Advanced } from './Advanced';
+import { Content } from './Content';
+import { SectionActions } from './SectionActions';
 import { DesignProvider } from './context';
 import { Layout, Size, Spacing } from './layout';
 import { Border, Effects, FillSection, ShadowOpacity, Text } from './looks';
 
-type Kind = 'page' | 'text' | 'media' | 'line' | 'box';
+type Kind = 'page' | 'icon' | 'text' | 'media' | 'line' | 'box';
 
 const TEXT_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'span', 'a', 'button', 'li', 'b', 'strong', 'i', 'em', 'small', 'label', 'blockquote', 'input', 'textarea']);
 const INLINE_TAGS = new Set(['', 'span', 'a', 'b', 'strong', 'i', 'em', 'u', 'small', 'br', 'sub', 'sup', 'mark']);
@@ -20,6 +23,8 @@ const INLINE_TAGS = new Set(['', 'span', 'a', 'b', 'strong', 'i', 'em', 'u', 'sm
 function kindOf(comp: Component): Kind {
   const tag = String(comp.get('tagName') || '').toLowerCase();
   if (comp.get('type') === 'wrapper') return 'page';
+  if (comp.get('type') === 'sb-icon') return 'icon';
+  if (isSpecial(comp)) return 'media';
   if (['img', 'video', 'iframe'].includes(tag)) return 'media';
   if (tag === 'hr') return 'line';
   const onlyText = comp.components().models.every((c) => c.get('type') === 'textnode' || INLINE_TAGS.has(String(c.get('tagName') || '').toLowerCase()));
@@ -51,8 +56,10 @@ export function DesignPanel({ comp }: { comp: Component }) {
     <DesignProvider editor={editor} comp={comp} device={device}>
       {device !== 'desktop' && <DeviceNote comp={comp} />}
       <div className="design-panel" key={comp.cid}>
+        <SectionActions />
+        <Content />
         {kind === 'box' && <Layout />}
-        {kind !== 'page' && kind !== 'line' && <Size media={kind === 'media'} />}
+        {kind !== 'page' && kind !== 'line' && kind !== 'icon' && <Size media={kind === 'media'} />}
         <Spacing margin={kind !== 'page'} />
         {(kind === 'text' || kind === 'box') && <Text container={kind === 'box'} />}
         {kind !== 'media' && kind !== 'line' && <FillSection />}

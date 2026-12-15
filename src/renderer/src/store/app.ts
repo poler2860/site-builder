@@ -3,6 +3,7 @@ import type { OpenedProject, ProjectData } from '@shared/ipc';
 
 export type Screen = 'start' | 'editor';
 export type LeftTab = 'pages' | 'layers' | 'insert';
+export type InsertTab = 'sections' | 'elements';
 export type RightTab = 'design' | 'site';
 export type DeviceId = 'desktop' | 'tablet' | 'mobile';
 
@@ -22,6 +23,7 @@ interface AppState {
   /** Counts edits, so a save only clears `dirty` if nothing changed meanwhile. */
   changes: number;
   leftTab: LeftTab;
+  insertTab: InsertTab;
   rightTab: RightTab;
   device: DeviceId;
   zoom: number; // percent
@@ -34,6 +36,7 @@ interface AppState {
   noteChange(): void;
   markSaved(filePath: string, name: string, atChanges: number): void;
   setLeftTab(tab: LeftTab): void;
+  setInsertTab(tab: InsertTab): void;
   setRightTab(tab: RightTab): void;
   setDevice(device: DeviceId): void;
   setZoom(zoom: number): void;
@@ -52,6 +55,7 @@ export const useApp = create<AppState>((set) => ({
   dirty: false,
   changes: 0,
   leftTab: 'insert',
+  insertTab: 'sections',
   rightTab: 'design',
   device: 'desktop',
   zoom: 100,
@@ -75,6 +79,7 @@ export const useApp = create<AppState>((set) => ({
   noteChange: () => set((s) => ({ changes: s.changes + 1, dirty: true })),
   markSaved: (filePath, projectName, atChanges) => set((s) => ({ filePath, projectName, dirty: s.changes !== atChanges })),
   setLeftTab: (leftTab) => set({ leftTab }),
+  setInsertTab: (insertTab) => set({ insertTab }),
   setRightTab: (rightTab) => set({ rightTab }),
   setDevice: (device) => set({ device }),
   setZoom: (zoom) => set({ zoom: Math.max(25, Math.min(200, Math.round(zoom))) }),

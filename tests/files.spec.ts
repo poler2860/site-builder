@@ -94,8 +94,11 @@ test('unsaved work is offered back after a crash', async () => {
   await openTemplate(first.win);
   await addHeading(first.win);
   await expect.poll(() => existsSync(join(data, 'recovery', 'autosave.site')), { timeout: 10_000 }).toBe(true);
-  first.app.process().kill('SIGKILL');
-  await new Promise((r) => first.app.process().once('exit', r));
+  // Kill the app itself: for an AppImage, process() is only its launcher.
+  const pid = await first.app.evaluate(() => process.pid);
+  const gone = new Promise((r) => first.app.process().once('exit', r));
+  process.kill(pid, 'SIGKILL');
+  await gone;
 
   const { app, win } = await launch(data);
   await expect(win.getByRole('alert')).toContainText('Unsaved work was found');

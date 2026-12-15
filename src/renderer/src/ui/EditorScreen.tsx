@@ -7,6 +7,9 @@ import { DESKTOP_MIN_WIDTH, editorOptions } from '../editor/config';
 import { setCurrentEditor, getEditor } from '../editor/instance';
 import { attachStyles, detachStyles } from '../editor/styles';
 import { attachTextToolbar, textToolbar } from '../editor/textToolbar';
+import { attachCanvasRuntime, setCanvasPreview } from '../editor/canvasRuntime';
+import { libraryComponents } from '../library/components';
+import { attachSaved } from '../library/saved';
 import { attachTheme, detachTheme } from '../theme/state';
 import { LeftPanel } from '../panels/LeftPanel';
 import { RightPanel } from '../panels/RightPanel';
@@ -14,6 +17,8 @@ import { useApp } from '../store/app';
 import { TopBar } from './TopBar';
 import { fitZoom } from './editorActions';
 import { modKey } from '../platform';
+
+const PLUGINS = [parserPostCSS, libraryComponents];
 
 export function EditorScreen() {
   const session = useApp((s) => s.session)!;
@@ -30,6 +35,8 @@ export function EditorScreen() {
     attachTheme(editor, session.data.siteTheme);
     attachStyles(editor);
     attachTextToolbar(editor);
+    attachSaved(editor, session.data.savedSections);
+    attachCanvasRuntime(editor);
     // Changes after loading mark the project as edited.
     // The page body can be selected (to style it later) but has no move/copy/delete toolbar.
     const lockWrapper = () => editor.getWrapper()?.set({ toolbar: [], removable: false, copyable: false, draggable: false });
@@ -66,6 +73,7 @@ export function EditorScreen() {
   useEffect(() => {
     const ed = getEditor();
     if (!ed) return;
+    setCanvasPreview(previewing);
     if (previewing) {
       ed.select();
       ed.runCommand('core:preview');
@@ -80,7 +88,7 @@ export function EditorScreen() {
       style={{ height: '100%' }}
       grapesjs={grapesjs}
       options={options}
-      plugins={[parserPostCSS]}
+      plugins={PLUGINS}
       onEditor={onEditor}
     >
       <div className={'editor' + (previewing ? ' previewing' : '')}>

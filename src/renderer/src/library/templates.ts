@@ -23,6 +23,12 @@ export const TEMPLATES: TemplateDef[] = [
     sections: ['header', 'hero', 'team', 'contact', 'footer'],
   },
   {
+    id: 'business',
+    name: 'Small business',
+    description: 'What you offer, what customers say, prices, questions and a contact form.',
+    sections: ['header-button', 'hero-split', 'features-icons', 'testimonials', 'pricing', 'faq', 'contact-form', 'footer-columns'],
+  },
+  {
     id: 'blank',
     name: 'Blank page',
     description: 'Start from an empty page and drag in what you need.',
@@ -40,22 +46,4 @@ export function newProjectData(templateId: string): ProjectData {
   return {
     pages: [{ id: 'home', name: 'Home', fileName: 'index.html', title: 'Home', component: templateHtml(templateId) }],
   };
-}
-
-/** Small wireframe preview made from the section thumbnails. */
-export function templateThumb(id: string) {
-  const t = TEMPLATES.find((x) => x.id === id)!;
-  if (!t.sections.length) return '';
-  const rows = t.sections.slice(0, 5);
-  const h = 300 / rows.length;
-  return (
-    `<svg class="thumb" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">` +
-    rows
-      .map((s, i) => {
-        const inner = blockById(s).thumb.replace(/^<svg[^>]*>|<\/svg>$/g, '');
-        return `<svg x="0" y="${i * h}" width="400" height="${h}" viewBox="0 0 120 64" preserveAspectRatio="xMidYMid slice">${inner}</svg>`;
-      })
-      .join('') +
-    `</svg>`
-  );
 }

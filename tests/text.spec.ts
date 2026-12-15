@@ -144,3 +144,13 @@ test('typing is not interrupted by autosave, and Save includes the last words', 
   await expect(win.getByRole('status')).toContainText('Saved Typed');
   expect(JSON.stringify(decodeSiteFile(new Uint8Array(readFileSync(file))).data)).toContain('is great');
 });
+
+test('spaces can be typed in a button on a zoomed page', async () => {
+  const button = win.frameLocator('.gjs-frame').locator('.sb-hero .btn');
+  await button.dblclick();
+  await expect(tool('Bold')).toBeVisible();
+  await win.keyboard.press('Control+A');
+  await win.keyboard.type('Say hello to us');
+  await stopEditing();
+  await expect(button).toHaveText('Say hello to us');
+});

@@ -2,7 +2,8 @@ import type { Component, Editor } from 'grapesjs';
 import { DESKTOP_MIN_WIDTH, DEVICES } from '../editor/config';
 import { getEditor } from '../editor/instance';
 import { cleanFileName, pageFileName } from '../export/buildPageHtml';
-import { blockById } from '../library/blocks';
+import { addSharedTo } from '../editor/shared';
+import { ELEMENTS } from '../library/blocks';
 import type { DeviceId } from '../store/app';
 
 /** Zoom that fits the selected device width into the canvas area. */
@@ -20,6 +21,7 @@ export function addPage(editor: Editor, name?: string) {
   let pageName = name || `Page ${n}`;
   while (taken.has(cleanFileName(pageName))) pageName = `Page ${++n}`;
   const page = editor.Pages.add({ name: pageName, fileName: cleanFileName(pageName), title: pageName, component: '' }, { select: true });
+  if (page) addSharedTo(editor, page);
   return page;
 }
 
@@ -30,14 +32,36 @@ function topLevel(c: Component | undefined): Component | undefined {
   return cur && cur.parent() ? cur : undefined;
 }
 
-/** Click on a block: add it below the selected section (or at the end) and select it. */
+/** Can hold other elements: a box that is not a section, a text or a special element. */
+const isContainer = (c: Component) =>
+  (c.get('type') || 'default') === 'default' && c.get('droppable') !== false &&
+  ['div', 'form', 'article', 'aside', 'ul'].includes(String(c.get('tagName'))) && !c.components().models.some((k) => k.get('type') === 'textnode');
+
+/** Where a clicked block goes: elements into or after the selected one, sections below the current section. */
+function target(editor: Editor, isElement: boolean): { parent: Component; at: number } {
+  const wrapper = editor.getWrapper()!;
+  const selected = editor.getSelected();
+  const section = topLevel(selected);
+  if (isElement && selected && section && selected !== section) {
+    let cur: Component = selected;
+    if (isContainer(cur)) return { parent: cur, at: cur.components().length };
+    while (cur.parent() && !isContainer(cur.parent()!) && cur.parent() !== section) cur = cur.parent()!;
+    if (cur.parent()) return { parent: cur.parent()!, at: cur.index() + 1 };
+  }
+  return { parent: wrapper, at: section ? section.index() + 1 : wrapper.components().length };
+}
+
+/** Click on a block: add it near the selection and select it. */
 export function insertBlock(editor: Editor, blockId: string) {
-  const wrapper = editor.getWrapper();
-  if (!wrapper) return;
-  const def = blockById(blockId);
-  const anchor = topLevel(editor.getSelected());
-  const at = anchor ? anchor.index() + 1 : wrapper.components().length;
-  const added = wrapper.components().add(def.content, { at }) as unknown as Component | Component[];
+  const block = editor.Blocks.get(blockId);
+  if (!block || !editor.getWrapper()) return;
+  const content = String(block.getContent());
+  const wrapper = editor.getWrapper()!;
+  const edge = /^\s*<(header|footer)\b/i.exec(content)?.[1].toLowerCase();
+  const { parent, at } = edge
+    ? { parent: wrapper, at: edge === 'header' ? 0 : wrapper.components().length } // headers on top, footers at the end
+    : target(editor, block.getCategoryLabel() === ELEMENTS);
+  const added = parent.components().add(content, { at }) as unknown as Component | Component[];
   const first = Array.isArray(added) ? added.find((c) => c.get('type') !== 'textnode') : added;
   if (first) {
     editor.select(first);

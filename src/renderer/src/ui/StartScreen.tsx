@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FolderOpen, LifeBuoy, Plus, X } from 'lucide-react';
 import type { RecentEntry, RecoveryInfo } from '@shared/ipc';
-import { TEMPLATES, templateThumb } from '../library/templates';
+import { LivePreview } from '../library/LivePreview';
+import { TEMPLATES, templateHtml } from '../library/templates';
+import { DEFAULT_THEME } from '../theme/model';
 import { platform } from '../platform';
 import { newSite, openProjectDialog, openProjectFile, restoreRecovery } from '../project/actions';
 import { modKey } from '../platform';
+
+const PREVIEWS = Object.fromEntries(TEMPLATES.map((t) => [t.id, templateHtml(t.id)]));
 
 function timeAgo(ms: number) {
   const s = Math.round((Date.now() - ms) / 1000);
@@ -99,11 +103,10 @@ export function StartScreen() {
         <h2 className="start-section-title">Start a new site</h2>
         <div className="template-grid">
           {TEMPLATES.map((t) => {
-            const thumb = templateThumb(t.id);
             return (
               <button key={t.id} className="template-card" onClick={() => void newSite(t.id)}>
                 <div className="template-preview">
-                  {thumb ? <span style={{ width: '100%', height: '100%' }} dangerouslySetInnerHTML={{ __html: thumb }} /> : <Plus size={36} strokeWidth={1.5} />}
+                  {t.sections.length ? <LivePreview html={PREVIEWS[t.id]} theme={DEFAULT_THEME} /> : <Plus size={36} strokeWidth={1.5} />}
                 </div>
                 <div className="template-info">
                   <strong>{t.name}</strong>

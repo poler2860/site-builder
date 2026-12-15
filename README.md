@@ -4,8 +4,25 @@ Desktop visual website editor (Electron) for non-coders. Pages are built from se
 and each page exports as **one self-contained HTML file** (all CSS and JS inside), ready
 to upload to Canva.
 
-Status: **milestone 4** (design panel). Next: library (5), pages + export (6), polish (7),
+Status: **milestone 5** (library). Next: pages + export (6), polish (7),
 then Windows and macOS builds.
+
+## Library
+
+The **Insert** tab has 26 ready-made sections (headers, heroes, features, pictures, people, prices, questions,
+contact, footers) shown as small live previews in the site's own theme, and 18 single elements such as icon,
+video, card, form, map and embed code. Click to add, or drag onto the page. An element goes into the selected
+box, or after the selected element.
+
+- **Interactive parts** (mobile menu, tabs, questions, slideshow, gallery that opens large) work in Preview and in
+  the exported page. A page gets only the script and styles of the parts it uses.
+- **Icons:** 231 drawings, 224 from [Lucide](https://lucide.dev) (ISC licence) and 7 social networks. Placed as inline SVG in the theme colour.
+- **Video, map and embed code** are placeholders in the editor, so nothing from the internet runs there. The exported
+  page loads them from YouTube, Vimeo, Google Maps or the pasted code's source.
+- **Forms** need a destination: an email address (opens the visitor's email app) or the address of a form service.
+- **Shared header and footer:** select one and choose *Use this header on every page*. Edit it on any page and all
+  follow; new pages get it too.
+- **My sections:** *Save to My sections* keeps a section, with its styles, inside the `.site` file for reuse.
 
 ## Design panel
 
@@ -32,7 +49,8 @@ the canvas and in every exported page. Sections use these, so a theme change res
 
 Fonts: 19 open-licence fonts (SIL Open Font License) ship inside the app and work offline;
 8 of them also cover Greek. An exported page embeds only the font files its text needs.
-To change the font list, edit `scripts/build-fonts.mjs` and run `npm run fonts`.
+To change the font list, edit `scripts/build-fonts.mjs` and run `npm run fonts`. Icons work the same way:
+`scripts/build-icons.mjs` and `npm run icons`.
 
 ## Project files
 
@@ -55,6 +73,13 @@ Built files land in `release/`:
   chmod +x release/site-builder-*.AppImage && ./release/site-builder-*.AppImage
   ```
   Arch needs `fuse2` for AppImages (`sudo pacman -S fuse2`).
+  Ubuntu 24.04 needs `libfuse2t64` (`sudo apt install libfuse2t64`). To run it without installing anything:
+  ```bash
+  APPIMAGE_EXTRACT_AND_RUN=1 ./release/site-builder-<version>-x86_64.AppImage
+  ```
+  Where the system blocks unprivileged user namespaces (the Ubuntu 24.04 default), the AppImage starts without
+  Electron's sandbox. It works, but with one less layer of protection, so be careful with `.site` files from
+  people you do not trust.
 - **pacman package** (adds a menu entry, icon and `.site` file type):
   ```bash
   sudo pacman -U release/site-builder-*-x64.pacman
@@ -92,8 +117,10 @@ APP_EXECUTABLE=release/linux-unpacked/site-builder npx playwright test
 - `src/preload/` – the only bridge to the OS (`window.platform`, see `src/shared/ipc.ts`).
 - `src/renderer/src/` – React UI around a headless GrapesJS editor:
   `ui/` (shell, top bar, start screen), `panels/` (pages, layers, insert, design),
-  `panels/design/` (Design panel), `editor/` (GrapesJS config, hooks, per-screen styles and undo in `styles.ts`), `library/` (sections, templates), `export/`,
+  `panels/design/` (Design panel), `editor/` (GrapesJS config, hooks, per-screen styles and undo in `styles.ts`), `library/` (sections, elements, icons, templates, and `runtime.ts`, the script for exported pages), `export/`,
   `project/` (open, save, autosave).
+- `src/renderer/src/editor/shared.ts` – shared headers and footers (GrapesJS symbols); `canvasRuntime.ts` – interactive parts on the canvas.
+- Class rules in `library/blocks.ts` are copied into saved projects. Do not change the rules of an existing class; add a new one.
 - `src/renderer/src/theme/` – theme model, presets, CSS generation, fonts, editor binding (undo).
 - `resources/fonts/` – bundled font files and their licences (generated).
 - `src/main/siteFile.ts` – the `.site` format; `recovery.ts` – autosave and crash recovery;

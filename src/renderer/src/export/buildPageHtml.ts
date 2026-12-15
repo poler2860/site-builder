@@ -1,6 +1,6 @@
 import type { Editor, Page } from 'grapesjs';
 import { fontIdsInCss } from '../editor/styles';
-import { effectsFor } from '../library/effects';
+import { runtimeFor } from '../library/runtime';
 import { themeCss, themeFontIds } from '../theme/css';
 import { embeddedFontCss } from '../theme/fonts';
 import type { SiteTheme } from '../theme/model';
@@ -37,8 +37,8 @@ export async function buildPageHtml(editor: Editor, page: Page, theme: SiteTheme
   const comp = page.getMainComponent();
   let html = editor.getHtml({ component: comp });
   const css = editor.getCss({ component: comp }) || '';
-  const effects = effectsFor(html);
-  const js = [editor.getJs({ component: comp }) || '', effects.js].filter((s) => s.trim()).join('\n');
+  const runtime = runtimeFor(html);
+  const js = [editor.getJs({ component: comp }) || '', runtime.js].filter((s) => s.trim()).join('\n');
   if (!/^\s*<body/i.test(html)) html = `<body>${html}</body>`;
 
   const title = (page.get('title') as string) || page.getName() || 'Page';
@@ -49,7 +49,7 @@ export async function buildPageHtml(editor: Editor, page: Page, theme: SiteTheme
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${esc(title)}</title>`,
     desc ? `<meta name="description" content="${esc(desc)}">` : '',
-    `<style>\n${[fonts, themeCss(theme), effects.css, css].filter(Boolean).join('\n').replace(/<\/style/gi, '<\\/style')}\n</style>`,
+    `<style>\n${[fonts, themeCss(theme), runtime.css, css].filter(Boolean).join('\n').replace(/<\/style/gi, '<\\/style')}\n</style>`,
   ]
     .filter(Boolean)
     .join('\n');

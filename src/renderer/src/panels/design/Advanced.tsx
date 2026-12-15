@@ -6,7 +6,7 @@ import { DEVICES } from '../../editor/config';
 import { Section, useDesign } from './context';
 
 /** Text field that applies on Enter or when leaving it. `apply` returns an error message, or nothing. */
-function ApplyField({ label, value, apply, multiline, placeholder, hint }: {
+export function ApplyField({ label, value, apply, multiline, placeholder, hint }: {
   label: string; value: string; apply(v: string): string | void; multiline?: boolean; placeholder?: string; hint?: string;
 }) {
   const [text, setText] = useState(value);

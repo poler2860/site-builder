@@ -56,6 +56,7 @@ export async function answerSaveDialog(app: ElectronApplication, filePath: strin
 
 /** Make an edit: add a Heading element from the Insert panel. */
 export async function addHeading(win: Page) {
+  await win.getByRole('button', { name: 'Elements', exact: true }).click();
   await win.locator('.block-tile', { hasText: /^Heading$/ }).click();
 }
 

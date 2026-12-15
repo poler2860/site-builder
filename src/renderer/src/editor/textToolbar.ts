@@ -4,6 +4,7 @@
 import type { Editor } from 'grapesjs';
 import { useApp } from '../store/app';
 import { pageFileName } from '../export/buildPageHtml';
+import { isTyping } from './flush';
 import { cleanLink } from './links';
 import { anchorId } from './styles';
 
@@ -158,6 +159,8 @@ export function attachTextToolbar(editor: Editor) {
   let click: { x: number; y: number; time: number } | null = null;
   editor.on('canvas:frame:load:body', ({ window }: { window: Window }) => {
     window.document.addEventListener('dblclick', (e) => (click = { x: e.clientX, y: e.clientY, time: Date.now() }), true);
+    // On a zoomed page GrapesJS uses the space bar to move the canvas, also while typing in a link or button.
+    window.addEventListener('keypress', (e) => e.key === ' ' && isTyping(editor) && e.stopImmediatePropagation(), true);
   });
   editor.on('rte:enable', (_view: unknown, arg: unknown) => {
     const rte = arg as Rte;

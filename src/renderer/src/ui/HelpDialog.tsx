@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { Hand, MousePointerClick, MonitorSmartphone, Download, Layers3, Undo2 } from 'lucide-react';
+import { Copy, Hand, MousePointerClick, MonitorSmartphone, Download, Layers3, Undo2 } from 'lucide-react';
 import { useApp } from '../store/app';
 import { modKey } from '../platform';
 
@@ -18,6 +18,7 @@ export function HelpDialog() {
             <li><MousePointerClick size={18} /><span><b>Edit:</b> double-click text to type. Click anything to select it; the right panel shows its settings.</span></li>
             <li><Layers3 size={18} /><span><b>Layers</b> shows the page structure. Use it to pick items that are hard to click, or hide them.</span></li>
             <li><MonitorSmartphone size={18} /><span><b>Screen sizes:</b> switch between Desktop, Tablet and Mobile at the top. Changes made on Tablet or Mobile stay on that size and below; a dot marks them, and clicking it resets them.</span></li>
+            <li><Copy size={18} /><span><b>Same header everywhere:</b> select a header or footer and choose <b>Use this header on every page</b>. <b>Save to My sections</b> keeps any section for reuse.</span></li>
             <li><Undo2 size={18} /><span><b>Undo:</b> <span className="kbd">{modKey}+Z</span>, redo: <span className="kbd">{modKey}+Shift+Z</span>.</span></li>
             <li><Download size={18} /><span><b>Export</b> (top right) saves the page as one HTML file, ready to upload.</span></li>
           </ul>

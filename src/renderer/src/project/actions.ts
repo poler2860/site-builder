@@ -4,6 +4,7 @@
 import type { Editor } from 'grapesjs';
 import type { OpenResult, Rect } from '@shared/ipc';
 import { getEditor } from '../editor/instance';
+import { getSaved } from '../library/saved';
 import { newProjectData } from '../library/templates';
 import { platform } from '../platform';
 import { useApp } from '../store/app';
@@ -12,10 +13,10 @@ import { getTheme } from '../theme/state';
 
 let busy = false;
 
-/** GrapesJS data plus the site theme. */
+/** GrapesJS data plus the site theme and the saved sections. */
 function fullProjectData(editor: Editor) {
   flushEdits();
-  return { ...editor.getProjectData(), siteTheme: getTheme() };
+  return { ...editor.getProjectData(), siteTheme: getTheme(), savedSections: getSaved() };
 }
 
 /** Run one file action at a time (no stacked dialogs). */

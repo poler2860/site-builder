@@ -35,6 +35,11 @@ export const ownStyles = (editor: Editor, comp: Component, device: DeviceId): St
 const writeRule = (editor: Editor, id: string, device: DeviceId, styles: Styles) =>
   editor.Css.setIdRule(id, { ...styles }, { mediaText: mediaText(device) });
 
+/** Write an element's styles; copies of a shared header or footer on other pages get the same. */
+function writeStyles(editor: Editor, comp: Component, device: DeviceId, styles: Styles) {
+  for (const c of [comp, ...editor.Components.getSymbolInfo(comp).relatives]) writeRule(editor, c.getId(), device, styles);
+}
+
 // ---- Writing -------------------------------------------------------------------
 
 let burst: { editor: Editor; comp: Component; device: DeviceId; before: Styles } | null = null;
@@ -53,7 +58,7 @@ export function setStyles(editor: Editor, comp: Component, device: DeviceId, pat
     delete next[prop]; // re-add at the end, so it wins over an earlier shorthand
     if (value !== '') next[prop] = value;
   }
-  editor.UndoManager.skip(() => writeRule(editor, comp.getId(), device, next));
+  editor.UndoManager.skip(() => writeStyles(editor, comp, device, next));
   useApp.getState().noteChange();
   clearTimeout(timer);
   if (immediate) flushStyles();
@@ -70,8 +75,8 @@ export function flushStyles() {
   const after = ownStyles(editor, comp, device);
   if (JSON.stringify(after) === JSON.stringify(before)) return;
   // Go back to the start without recording, then record the whole change once.
-  editor.UndoManager.skip(() => writeRule(editor, comp.getId(), device, before));
-  writeRule(editor, comp.getId(), device, after);
+  editor.UndoManager.skip(() => writeStyles(editor, comp, device, before));
+  writeStyles(editor, comp, device, after);
 }
 
 /** Give an element a new anchor ID and keep its styles. Returns false when the ID is taken. */
@@ -84,10 +89,10 @@ export function renameId(editor: Editor, comp: Component, id: string) {
   editor.UndoManager.skip(() => {
     DEVICE_ORDER.forEach((d) => writeRule(editor, comp.getId(), d, ownStyles(editor, comp, d)));
     comp.setId(comp.getId(), { idUpdate: true });
-    comp.set('sbAnchor', !!anchorId(comp)); // undo only restores properties that exist
+    comp.set('sbAnchor', !!anchorId(comp), { noPropagate: true } as object); // undo only restores properties that exist
   });
   comp.setId(id);
-  comp.set('sbAnchor', true);
+  comp.set('sbAnchor', true, { noPropagate: true } as object); // the ID is only on this page's copy
   return comp.getId() === id;
 }
 
