@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      No remote code is ever loaded. 'unsafe-inline' scripts are needed because
+      GrapesJS runs page components (menus, tabs...) inside the canvas iframe,
+      which inherits this policy. Navigation and new windows are blocked in main.
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob: https:; frame-src 'self' about: https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com; connect-src 'self' ws://localhost:* http://localhost:*; object-src 'none'; base-uri 'none'"
+    />
+    <title>Site Builder</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

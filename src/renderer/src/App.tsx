@@ -1,0 +1,110 @@
+import { useEffect } from 'react';
+import * as Tooltip from '@radix-ui/react-tooltip';
+import type { MenuCommand } from '@shared/ipc';
+import { getEditor } from './editor/instance';
+import { exportCurrentPage } from './export/exportPage';
+import { flushTheme } from './theme/state';
+import { platform } from './platform';
+import { useApp } from './store/app';
+import { EditorScreen } from './ui/EditorScreen';
+import { HelpDialog } from './ui/HelpDialog';
+import { StartScreen } from './ui/StartScreen';
+import { Toast } from './ui/Toast';
+import { fitZoom } from './ui/editorActions';
+import { autosaveTick, leaveToStart, openProjectDialog, openProjectFile, saveProject, saveThenClose } from './project/actions';
+
+
+function runCommand(command: MenuCommand) {
+  const s = useApp.getState();
+  const editor = getEditor();
+  switch (command) {
+    case 'new-site':
+      void leaveToStart();
+      return;
+    case 'help':
+      s.setHelpOpen(true);
+      return;
+    case 'open':
+      void openProjectDialog();
+      return;
+  }
+  if (s.screen !== 'editor' || !editor) return;
+  switch (command) {
+    case 'save': void saveProject(false); break;
+    case 'save-as': void saveProject(true); break;
+    case 'export': exportCurrentPage(); break;
+    case 'undo': flushTheme(); editor.UndoManager.undo(); break;
+    case 'redo': flushTheme(); editor.UndoManager.redo(); break;
+    case 'zoom-in': s.setZoom(s.zoom + 10); break;
+    case 'zoom-out': s.setZoom(s.zoom - 10); break;
+    case 'zoom-100': s.setZoom(100); break;
+    case 'zoom-fit': s.setZoom(fitZoom(s.device)); break;
+    case 'preview': s.setPreviewing(!s.previewing); break;
+    case 'device-desktop': s.setDevice('desktop'); break;
+    case 'device-tablet': s.setDevice('tablet'); break;
+    case 'device-mobile': s.setDevice('mobile'); break;
+  }
+}
+
+const isTyping = (el: Element | null) =>
+  !!el && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || (el as HTMLElement).isContentEditable);
+
+export default function App() {
+  const screen = useApp((s) => s.screen);
+  const sessionId = useApp((s) => s.session?.id);
+  const projectName = useApp((s) => s.projectName);
+  const dirty = useApp((s) => s.dirty);
+
+  useEffect(() => platform.onMenuCommand(runCommand), []);
+
+  // Files opened from outside: double-click, a second launch, File > Open Recent.
+  useEffect(() => {
+    const off = platform.onOpenFile((path) => void openProjectFile(path));
+    platform.takeLaunchFile().then((path) => {
+      if (path) void openProjectFile(path);
+    });
+    const offClose = platform.onSaveBeforeClose(() => void saveThenClose());
+    return () => {
+      off();
+      offClose();
+    };
+  }, []);
+
+  // Copy unsaved work to the recovery file every few seconds.
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    platform.getAppInfo().then((info) => {
+      timer = setInterval(() => void autosaveTick(), info.autosaveSeconds * 1000);
+    });
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    platform.setWindowTitle(screen === 'editor' ? projectName : 'Start', screen === 'editor' && dirty);
+  }, [screen, projectName, dirty]);
+
+  // Shortcuts the page handles itself (menus show them but do not grab the keys).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const s = useApp.getState();
+      if (e.key === 'Escape' && s.previewing) return s.setPreviewing(false);
+      if (e.key === 'F1') return s.setHelpOpen(true);
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod || isTyping(document.activeElement)) return;
+      if (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y') flushTheme(); // the editor's own undo key follows
+      if (e.key === '=' || e.key === '+') { e.preventDefault(); runCommand('zoom-in'); }
+      else if (e.key === '-') { e.preventDefault(); runCommand('zoom-out'); }
+      else if (e.key === '0') { e.preventDefault(); runCommand('zoom-100'); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  return (
+    <Tooltip.Provider>
+      {screen === 'editor' && sessionId ? <EditorScreen key={sessionId} /> : <StartScreen />}
+      <HelpDialog />
+      <Toast />
+    </Tooltip.Provider>
+  );
+}

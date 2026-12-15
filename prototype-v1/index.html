@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Site Builder</title>
+  <link rel="stylesheet" href="vendor/grapes.min.css">
+  <link rel="stylesheet" href="vendor/grapick.min.css">
+  <link rel="stylesheet" href="vendor/font-awesome.min.css">
+  <link rel="stylesheet" href="src/app.css">
+</head>
+<body>
+  <div id="sb-topbar">
+    <div class="sb-brand">Site<span>Builder</span></div>
+    <label for="sb-page-select">Page</label>
+    <select id="sb-page-select" title="Switch page"></select>
+    <button class="sb-btn" id="sb-page-add" title="Add a new page"><i class="fa fa-plus"></i> New page</button>
+    <button class="sb-btn" id="sb-page-settings" title="Page name, file name and browser title"><i class="fa fa-cog"></i> Page settings</button>
+    <button class="sb-btn icon danger" id="sb-page-del" title="Delete this page"><i class="fa fa-trash"></i></button>
+    <div class="sb-sep"></div>
+    <button class="sb-btn icon" id="sb-undo" title="Undo (Ctrl+Z)"><i class="fa fa-undo"></i></button>
+    <button class="sb-btn icon" id="sb-redo" title="Redo (Ctrl+Shift+Z)"><i class="fa fa-repeat"></i></button>
+    <button class="sb-btn" id="sb-preview" title="See the page without editing tools"><i class="fa fa-eye"></i> Preview</button>
+    <div class="sb-spacer"></div>
+    <span id="sb-status"></span>
+    <button class="sb-btn" id="sb-open" title="Open a saved project file"><i class="fa fa-folder-open"></i> Open project</button>
+    <button class="sb-btn" id="sb-save" title="Save a backup file of the whole website"><i class="fa fa-floppy-o"></i> Save project</button>
+    <div class="sb-sep"></div>
+    <button class="sb-btn primary" id="sb-export" title="Download this page as one HTML file"><i class="fa fa-download"></i> Download page</button>
+    <button class="sb-btn" id="sb-export-all" title="Download every page in a .zip"><i class="fa fa-file-archive-o"></i> All pages (.zip)</button>
+    <button class="sb-btn icon" id="sb-help" title="Help"><i class="fa fa-question"></i></button>
+  </div>
+  <div id="gjs"></div>
+  <input type="file" id="sb-file" accept=".json,application/json" hidden>
+  <div id="sb-toast"></div>
+
+  <script src="vendor/grapes.min.js"></script>
+  <script src="vendor/blocks-basic.js"></script>
+  <script src="vendor/plugin-forms.js"></script>
+  <script src="vendor/navbar.js"></script>
+  <script src="vendor/tabs.js"></script>
+  <script src="vendor/custom-code.js"></script>
+  <script src="vendor/style-bg.js"></script>
+  <script src="vendor/parser-postcss.js"></script>
+  <script src="vendor/preset-webpage.js"></script>
+  <script src="vendor/jszip.min.js"></script>
+  <script src="src/blocks.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

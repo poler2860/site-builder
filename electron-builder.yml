@@ -1,0 +1,26 @@
+appId: app.sitebuilder.editor
+productName: Site Builder
+directories:
+  output: release
+  buildResources: build
+extraResources:
+  - from: resources/fonts
+    to: fonts
+files:
+  - out/**
+  - package.json
+asar: true
+fileAssociations:
+  - ext: site
+    name: Site Builder Project
+    description: Site Builder website project
+    mimeType: application/x-site-builder-project
+    role: Editor
+linux:
+  target: [AppImage, pacman]
+  category: Development
+  icon: build/icon.png
+  synopsis: Visual website editor
+  syncDesktopName: true
+  executableArgs: ["--ozone-platform-hint=auto"]
+  artifactName: ${name}-${version}-${arch}.${ext}

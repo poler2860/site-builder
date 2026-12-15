@@ -1,0 +1,73 @@
+/* Design tokens for the editor itself (not for the websites people build). */
+:root {
+  color-scheme: light;
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --bg-app: #f3f3f5;
+  --bg-panel: #ffffff;
+  --bg-subtle: #f6f6f8;
+  --bg-hover: #efeff3;
+  --bg-active: #e8e8ee;
+  --bg-canvas: #e9e9ee;
+  --bg-inverse: #1c1c22;
+
+  --text: #1b1b21;
+  --text-muted: #6c6c78;
+  --text-faint: #9d9daa;
+  --text-inverse: #ffffff;
+
+  --border: #e4e4ea;
+  --border-strong: #d2d2db;
+
+  --accent: #5b4cf5;
+  --accent-hover: #4b3ce6;
+  --accent-soft: #eeecff;
+  --accent-text: #4234d8;
+  --danger: #e0434f;
+  --success: #1f9d61;
+
+  --radius-sm: 5px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 2px rgba(20, 20, 40, 0.06);
+  --shadow: 0 4px 16px rgba(20, 20, 40, 0.08), 0 1px 3px rgba(20, 20, 40, 0.06);
+  --shadow-lg: 0 18px 50px rgba(20, 20, 40, 0.18), 0 3px 10px rgba(20, 20, 40, 0.08);
+
+  --topbar-h: 48px;
+  --left-w: 264px;
+  --right-w: 280px;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs: 13px;
+  --fs-lg: 15px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg-app: #17171c;
+    --bg-panel: #1f1f26;
+    --bg-subtle: #25252d;
+    --bg-hover: #2b2b34;
+    --bg-active: #33333e;
+    --bg-canvas: #131317;
+    --bg-inverse: #f2f2f5;
+
+    --text: #ececf1;
+    --text-muted: #a2a2b0;
+    --text-faint: #6f6f7c;
+    --text-inverse: #16161b;
+
+    --border: #2e2e37;
+    --border-strong: #3b3b46;
+
+    --accent: #7b6eff;
+    --accent-hover: #8e83ff;
+    --accent-soft: #2c2850;
+    --accent-text: #b3abff;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 18px 50px rgba(0, 0, 0, 0.55);
+  }
+}

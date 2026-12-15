@@ -1,0 +1,127 @@
+import * as Menu from '@radix-ui/react-dropdown-menu';
+import {
+  ChevronDown, Download, Eye, FileText, FolderOpen, HelpCircle, Home, Monitor, Plus, Redo2, Save, Smartphone, Tablet, Undo2, LayoutGrid,
+} from 'lucide-react';
+import { useEditorEvents } from '../editor/hooks';
+import { pageFileName } from '../export/buildPageHtml';
+import { exportCurrentPage } from '../export/exportPage';
+import { flushTheme } from '../theme/state';
+import { modKey } from '../platform';
+import { useApp, type DeviceId } from '../store/app';
+import { Logo } from './StartScreen';
+import { Tip } from './Tip';
+import { addPage, fitZoom } from './editorActions';
+import { leaveToStart, openProjectDialog, saveProject } from '../project/actions';
+
+const DEVICE_BUTTONS: { id: DeviceId; label: string; icon: typeof Monitor; key: string }[] = [
+  { id: 'desktop', label: 'Desktop', icon: Monitor, key: `${modKey}+1` },
+  { id: 'tablet', label: 'Tablet', icon: Tablet, key: `${modKey}+2` },
+  { id: 'mobile', label: 'Mobile', icon: Smartphone, key: `${modKey}+3` },
+];
+
+export function TopBar() {
+  const editor = useEditorEvents('page undo redo change:changesCount');
+  const { projectName, filePath, dirty, device, zoom, setDevice, setZoom, setPreviewing, setHelpOpen } = useApp();
+  const pages = editor.Pages.getAll();
+  const page = editor.Pages.getSelected();
+  const um = editor.UndoManager;
+
+  const exportPage = () => void exportCurrentPage();
+
+  return (
+    <header className="topbar">
+      <div className="topbar-group topbar-left">
+        <Menu.Root>
+          <Menu.Trigger asChild>
+            <button className="brand-mark" aria-label="Main menu"><Logo size={16} /></button>
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Content className="menu" align="start" sideOffset={6}>
+              <Menu.Item className="menu-item" onSelect={() => void leaveToStart()}><LayoutGrid size={15} /> Start screen <span className="menu-hint">{modKey}+N</span></Menu.Item>
+              <Menu.Item className="menu-item" onSelect={() => void openProjectDialog()}><FolderOpen size={15} /> Open… <span className="menu-hint">{modKey}+O</span></Menu.Item>
+              <Menu.Separator className="menu-sep" />
+              <Menu.Item className="menu-item" onSelect={() => void saveProject(false)}><Save size={15} /> Save <span className="menu-hint">{modKey}+S</span></Menu.Item>
+              <Menu.Item className="menu-item" onSelect={() => void saveProject(true)}><Save size={15} /> Save as… <span className="menu-hint">{modKey}+Shift+S</span></Menu.Item>
+              <Menu.Separator className="menu-sep" />
+              <Menu.Item className="menu-item" onSelect={exportPage}><Download size={15} /> Export this page… <span className="menu-hint">{modKey}+E</span></Menu.Item>
+              <Menu.Separator className="menu-sep" />
+              <Menu.Item className="menu-item" onSelect={() => setHelpOpen(true)}><HelpCircle size={15} /> How to use <span className="menu-hint">F1</span></Menu.Item>
+            </Menu.Content>
+          </Menu.Portal>
+        </Menu.Root>
+        <div className="project-name" title={filePath ?? 'Not saved yet'}>
+          {projectName}
+          {dirty ? <span className="dirty">Edited</span> : !filePath && <span className="dirty">Not saved</span>}
+        </div>
+        <span className="divider" />
+        <Menu.Root>
+          <Menu.Trigger asChild>
+            <button className="page-switch" aria-label="Switch page">
+              <FileText size={15} />
+              <span>{page?.getName() || 'Page'}</span>
+              <ChevronDown size={14} />
+            </button>
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Content className="menu" align="start" sideOffset={6}>
+              <div className="menu-label">Pages</div>
+              {pages.map((p, i) => (
+                <Menu.Item key={p.getId()} className="menu-item" onSelect={() => editor.Pages.select(p)}>
+                  {i === 0 ? <Home size={15} /> : <FileText size={15} />}
+                  {p.getName()}
+                  <span className="menu-hint">{pageFileName(editor, p)}</span>
+                </Menu.Item>
+              ))}
+              <Menu.Separator className="menu-sep" />
+              <Menu.Item className="menu-item" onSelect={() => addPage(editor)}><Plus size={15} /> Add page</Menu.Item>
+            </Menu.Content>
+          </Menu.Portal>
+        </Menu.Root>
+      </div>
+
+      <div className="topbar-group topbar-center">
+        <div className="segmented" role="group" aria-label="Screen size">
+          {DEVICE_BUTTONS.map(({ id, label, icon: Icon, key }) => (
+            <Tip key={id} label={`${label} view`} keys={key}>
+              <button aria-pressed={device === id} onClick={() => setDevice(id)}>
+                <Icon size={15} /> {label}
+              </button>
+            </Tip>
+          ))}
+        </div>
+        <Menu.Root>
+          <Menu.Trigger asChild>
+            <button className="btn ghost zoom-btn" aria-label="Zoom">{zoom}% <ChevronDown size={14} /></button>
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Content className="menu" align="center" sideOffset={6}>
+              <Menu.Item className="menu-item" onSelect={() => setZoom(zoom + 10)}>Zoom in <span className="menu-hint">{modKey}+=</span></Menu.Item>
+              <Menu.Item className="menu-item" onSelect={() => setZoom(zoom - 10)}>Zoom out <span className="menu-hint">{modKey}+-</span></Menu.Item>
+              <Menu.Separator className="menu-sep" />
+              {[50, 75, 100, 150].map((z) => (
+                <Menu.Item key={z} className="menu-item" onSelect={() => setZoom(z)}>{z}%</Menu.Item>
+              ))}
+              <Menu.Item className="menu-item" onSelect={() => setZoom(fitZoom(device))}>Fit to window <span className="menu-hint">Shift+1</span></Menu.Item>
+            </Menu.Content>
+          </Menu.Portal>
+        </Menu.Root>
+      </div>
+
+      <div className="topbar-group topbar-right">
+        <Tip label="Undo" keys={`${modKey}+Z`}>
+          <button className="icon-btn" disabled={!um.hasUndo()} onClick={() => { flushTheme(); um.undo(); }} aria-label="Undo"><Undo2 size={17} /></button>
+        </Tip>
+        <Tip label="Redo" keys={`${modKey}+Shift+Z`}>
+          <button className="icon-btn" disabled={!um.hasRedo()} onClick={() => { flushTheme(); um.redo(); }} aria-label="Redo"><Redo2 size={17} /></button>
+        </Tip>
+        <span className="divider" />
+        <Tip label="Preview without editing tools" keys={`${modKey}+P`}>
+          <button className="btn ghost" onClick={() => setPreviewing(true)}><Eye size={16} /> Preview</button>
+        </Tip>
+        <Tip label="Save this page as one HTML file" keys={`${modKey}+E`}>
+          <button className="btn primary" onClick={exportPage}><Download size={16} /> Export</button>
+        </Tip>
+      </div>
+    </header>
+  );
+}
