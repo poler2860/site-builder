@@ -45,7 +45,7 @@ export const hoverShade = (hex: string) => (luminance(hex) < 0.06 ? mix(hex, '#f
 
 // ---- CSS -------------------------------------------------------------------
 
-const SHADOWS = {
+export const SHADOWS = {
   none: ['none', 'none'],
   soft: ['0 1px 3px rgba(16,16,32,.06), 0 4px 14px rgba(16,16,32,.06)', '0 4px 12px rgba(16,16,32,.08), 0 18px 40px rgba(16,16,32,.10)'],
   medium: ['0 2px 6px rgba(16,16,32,.08), 0 10px 28px rgba(16,16,32,.10)', '0 8px 20px rgba(16,16,32,.12), 0 28px 60px rgba(16,16,32,.16)'],

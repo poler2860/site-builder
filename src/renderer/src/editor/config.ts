@@ -9,12 +9,19 @@ export const DEVICES: Record<DeviceId, { id: DeviceId; name: string; width: stri
   mobile: { id: 'mobile', name: 'Mobile', width: '375px', widthMedia: '480px', px: 375 },
 };
 
+/**
+ * The Desktop view is never laid out narrower than this; in a small window it is zoomed out instead.
+ * Otherwise the tablet styles (max-width 992px) would show while editing Desktop.
+ */
+export const DESKTOP_MIN_WIDTH = 1200;
+
 /** GrapesJS runs "headless": no default panels, our React UI drives it. */
 export function editorOptions(projectData: ProjectData): EditorConfig {
   return {
     height: '100%',
     width: 'auto',
     storageManager: false, // saving goes through .site files (see project/actions.ts)
+    noticeOnUnload: false, // it would silently block closing the window; the app asks about unsaved changes itself
     panels: { defaults: [] },
     telemetry: false, // no calls to the GrapesJS servers
     jsInHtml: false,

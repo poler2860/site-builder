@@ -7,13 +7,14 @@ import { getEditor } from '../editor/instance';
 import { newProjectData } from '../library/templates';
 import { platform } from '../platform';
 import { useApp } from '../store/app';
-import { flushTheme, getTheme } from '../theme/state';
+import { finishTyping, flushEdits, isTyping } from '../editor/flush';
+import { getTheme } from '../theme/state';
 
 let busy = false;
 
 /** GrapesJS data plus the site theme. */
 function fullProjectData(editor: Editor) {
-  flushTheme();
+  flushEdits();
   return { ...editor.getProjectData(), siteTheme: getTheme() };
 }
 
@@ -66,7 +67,8 @@ async function saveInner(saveAs: boolean): Promise<boolean> {
   const editor = getEditor();
   const s = useApp.getState();
   if (!editor || s.screen !== 'editor') return false;
-  const atChanges = s.changes;
+  await finishTyping(editor);
+  const atChanges = useApp.getState().changes;
   const data = fullProjectData(editor);
   const thumb = await prepareThumbnail();
   let res;
@@ -152,6 +154,7 @@ export async function autosaveTick() {
   const s = useApp.getState();
   const editor = getEditor();
   if (s.screen !== 'editor' || !editor || !s.dirty || !s.session || busy) return;
+  if (isTyping(editor)) return; // reading the data would reset the text and its cursor; the next tick saves it
   const key = `${s.session.id}:${s.changes}`;
   if (key === lastAutosave) return;
   lastAutosave = key;

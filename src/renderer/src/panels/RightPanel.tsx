@@ -1,4 +1,5 @@
 import { MousePointer2 } from 'lucide-react';
+import { DesignPanel } from './design/DesignPanel';
 import { SiteStylesPanel } from './SiteStylesPanel';
 import { useEditorEvents } from '../editor/hooks';
 import { describe } from '../editor/names';
@@ -31,10 +32,10 @@ export function RightPanel() {
                 <span className="tree-icon"><info.icon size={16} /></span>
                 <div>
                   <div className="name">{info.name}</div>
-                  <div className="kind">&lt;{String(sel.get('tagName') || 'div')}&gt;{sel.getClasses().length ? ` · ${sel.getClasses().join(' ')}` : ''}</div>
+                  <div className="kind">{info.hint}</div>
                 </div>
               </div>
-              <div className="coming">The friendly design controls (layout, size, spacing, text, colours) arrive in milestone 4.</div>
+              <DesignPanel comp={sel} />
             </>
           ) : (
             <div className="prop-empty">

@@ -5,7 +5,7 @@ import {
 import { useEditorEvents } from '../editor/hooks';
 import { pageFileName } from '../export/buildPageHtml';
 import { exportCurrentPage } from '../export/exportPage';
-import { flushTheme } from '../theme/state';
+import { flushEdits } from '../editor/flush';
 import { modKey } from '../platform';
 import { useApp, type DeviceId } from '../store/app';
 import { Logo } from './StartScreen';
@@ -109,10 +109,10 @@ export function TopBar() {
 
       <div className="topbar-group topbar-right">
         <Tip label="Undo" keys={`${modKey}+Z`}>
-          <button className="icon-btn" disabled={!um.hasUndo()} onClick={() => { flushTheme(); um.undo(); }} aria-label="Undo"><Undo2 size={17} /></button>
+          <button className="icon-btn" disabled={!um.hasUndo()} onClick={() => { flushEdits(); um.undo(); }} aria-label="Undo"><Undo2 size={17} /></button>
         </Tip>
         <Tip label="Redo" keys={`${modKey}+Shift+Z`}>
-          <button className="icon-btn" disabled={!um.hasRedo()} onClick={() => { flushTheme(); um.redo(); }} aria-label="Redo"><Redo2 size={17} /></button>
+          <button className="icon-btn" disabled={!um.hasRedo()} onClick={() => { flushEdits(); um.redo(); }} aria-label="Redo"><Redo2 size={17} /></button>
         </Tip>
         <span className="divider" />
         <Tip label="Preview without editing tools" keys={`${modKey}+P`}>

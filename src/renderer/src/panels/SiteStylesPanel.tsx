@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import * as Popover from '@radix-ui/react-popover';
-import { Check, ChevronDown, ChevronRight, Minus, Plus, Search } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Minus, Plus } from 'lucide-react';
+import { FontPicker, WEIGHT_NAMES, fontWeights, latinOnly } from '../ui/FontPicker';
 import { ColorField, NumberInput, Row, Segmented, Slider } from '../ui/controls';
 import { mix, onColor } from '../theme/css';
-import { FONT_GROUPS, FONTS, fontById, fontScripts, loadFontsInto } from '../theme/fonts';
+import { fontById, loadFontsInto } from '../theme/fonts';
 import {
   COLOR_KEYS, COLOR_LABELS, TEXT_KEYS, TEXT_LABELS, sameLook,
   type ButtonShape, type ButtonStyle, type ColorKey, type Shadow, type SiteTheme, type Spacing, type TextKey, type TextStyle,
 } from '../theme/model';
 import { PRESETS, type ThemePreset } from '../theme/presets';
 import { updateTheme, useTheme } from '../theme/state';
-
-const latinOnly = (s: { name: string }) => s.name === 'latin';
 
 export function SiteStylesPanel() {
   const theme = useTheme((s) => s.theme);
@@ -112,63 +110,6 @@ function Fonts({ theme }: { theme: SiteTheme }) {
   );
 }
 
-function FontPicker({ value, onChange, label }: { value: string; onChange(id: string): void; label: string }) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const current = fontById(value);
-  useEffect(() => {
-    if (open) void loadFontsInto(document, FONTS.map((f) => f.id), latinOnly);
-  }, [open]);
-  const q = query.trim().toLowerCase();
-  const list = FONTS.filter((f) => !q || f.name.toLowerCase().includes(q));
-  return (
-    <Popover.Root open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQuery(''); }}>
-      <Popover.Trigger asChild>
-        <button className="select-btn" aria-label={label}>
-          <span style={{ fontFamily: current.stack }}>{current.name}</span>
-          <ChevronDown size={14} />
-        </button>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content className="popover font-popover" side="left" align="start" sideOffset={10} collisionPadding={12}>
-          <label className="search" style={{ margin: '0 0 6px' }}>
-            <Search size={14} />
-            <input autoFocus placeholder="Search fonts" value={query} onChange={(e) => setQuery(e.target.value)} />
-          </label>
-          <div className="font-list" role="listbox" aria-label={label}>
-            {FONT_GROUPS.map((g) => {
-              const items = list.filter((f) => f.category === g.category);
-              if (!items.length) return null;
-              return (
-                <div key={g.category}>
-                  <div className="menu-label">{g.label}</div>
-                  {items.map((f) => {
-                    const scripts = fontScripts(f);
-                    return (
-                      <button
-                        key={f.id}
-                        role="option"
-                        aria-selected={f.id === value}
-                        className="font-option"
-                        onClick={() => { onChange(f.id); setOpen(false); }}
-                      >
-                        <span className="font-sample" style={{ fontFamily: f.stack }}>{f.name}</span>
-                        {scripts.length > 0 && <span className="font-tag" title={`Also covers ${scripts.join(' and ')} letters`}>{scripts.join(' · ')}</span>}
-                        {f.id === value && <Check size={14} className="font-check" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              );
-            })}
-            {!list.length && <div className="empty">No font matches “{query}”.</div>}
-          </div>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  );
-}
-
 // ---- Text styles ---------------------------------------------------------------
 
 function TextStyles({ theme }: { theme: SiteTheme }) {
@@ -187,10 +128,7 @@ function TextStyles({ theme }: { theme: SiteTheme }) {
     );
   const heading = fontById(theme.fonts.heading);
   const body = fontById(theme.fonts.body);
-  const weights = (k: TextKey) => {
-    const [min, max] = (k.startsWith('h') ? heading : body).weights;
-    return [100, 200, 300, 400, 500, 600, 700, 800, 900].filter((w) => w >= min && w <= max);
-  };
+  const weights = (k: TextKey) => fontWeights(k.startsWith('h') ? heading : body);
 
   return (
     <Section
@@ -234,10 +172,6 @@ function TextStyles({ theme }: { theme: SiteTheme }) {
     </Section>
   );
 }
-
-const WEIGHT_NAMES: Record<number, string> = {
-  100: 'Thin', 200: 'Extra light', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semibold', 700: 'Bold', 800: 'Extra bold', 900: 'Black',
-};
 
 // ---- Shape ---------------------------------------------------------------------
 

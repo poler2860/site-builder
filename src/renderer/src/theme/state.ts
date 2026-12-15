@@ -8,6 +8,7 @@ import Backbone from 'backbone';
 import type { Editor } from 'grapesjs';
 import { create } from 'zustand';
 import { useApp } from '../store/app';
+import { ENTRANCE_CSS, HOVER_CSS } from '../library/effects';
 import { themeCss, themeFontIds } from './css';
 import { loadFontsInto } from './fonts';
 import { DEFAULT_THEME, normalizeTheme, type SiteTheme } from './model';
@@ -45,7 +46,7 @@ function applyToDocument(doc: Document, theme: SiteTheme) {
     // First in <head>, so page styles (sections, the design panel) override theme defaults.
     doc.head.prepend(el);
   }
-  const css = themeCss(theme);
+  const css = [themeCss(theme), ENTRANCE_CSS, HOVER_CSS].join('\n');
   if (el.textContent !== css) el.textContent = css;
   void loadFontsInto(doc, themeFontIds(theme));
 }

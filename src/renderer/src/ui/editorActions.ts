@@ -1,5 +1,5 @@
 import type { Component, Editor } from 'grapesjs';
-import { DEVICES } from '../editor/config';
+import { DESKTOP_MIN_WIDTH, DEVICES } from '../editor/config';
 import { getEditor } from '../editor/instance';
 import { cleanFileName, pageFileName } from '../export/buildPageHtml';
 import { blockById } from '../library/blocks';
@@ -9,7 +9,8 @@ import type { DeviceId } from '../store/app';
 export function fitZoom(device: DeviceId) {
   const px = DEVICES[device].px;
   const area = document.querySelector('.canvas-area') as HTMLElement | null;
-  if (!px || !area) return 100;
+  if (!area) return 100;
+  if (!px) return Math.min(100, Math.floor((area.clientWidth / DESKTOP_MIN_WIDTH) * 100));
   return Math.min(100, Math.floor(((area.clientWidth - 64) / px) * 100));
 }
 

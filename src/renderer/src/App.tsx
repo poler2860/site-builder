@@ -3,7 +3,7 @@ import * as Tooltip from '@radix-ui/react-tooltip';
 import type { MenuCommand } from '@shared/ipc';
 import { getEditor } from './editor/instance';
 import { exportCurrentPage } from './export/exportPage';
-import { flushTheme } from './theme/state';
+import { flushEdits } from './editor/flush';
 import { platform } from './platform';
 import { useApp } from './store/app';
 import { EditorScreen } from './ui/EditorScreen';
@@ -33,8 +33,8 @@ function runCommand(command: MenuCommand) {
     case 'save': void saveProject(false); break;
     case 'save-as': void saveProject(true); break;
     case 'export': exportCurrentPage(); break;
-    case 'undo': flushTheme(); editor.UndoManager.undo(); break;
-    case 'redo': flushTheme(); editor.UndoManager.redo(); break;
+    case 'undo': flushEdits(); editor.UndoManager.undo(); break;
+    case 'redo': flushEdits(); editor.UndoManager.redo(); break;
     case 'zoom-in': s.setZoom(s.zoom + 10); break;
     case 'zoom-out': s.setZoom(s.zoom - 10); break;
     case 'zoom-100': s.setZoom(100); break;
@@ -91,7 +91,7 @@ export default function App() {
       if (e.key === 'F1') return s.setHelpOpen(true);
       const mod = e.ctrlKey || e.metaKey;
       if (!mod || isTyping(document.activeElement)) return;
-      if (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y') flushTheme(); // the editor's own undo key follows
+      if (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y') flushEdits(); // the editor's own undo key follows
       if (e.key === '=' || e.key === '+') { e.preventDefault(); runCommand('zoom-in'); }
       else if (e.key === '-') { e.preventDefault(); runCommand('zoom-out'); }
       else if (e.key === '0') { e.preventDefault(); runCommand('zoom-100'); }

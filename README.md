@@ -4,8 +4,21 @@ Desktop visual website editor (Electron) for non-coders. Pages are built from se
 and each page exports as **one self-contained HTML file** (all CSS and JS inside), ready
 to upload to Canva.
 
-Status: **milestone 3** (site styles). Next: design panel (4), library (5),
-pages + export (6), polish (7), then Windows and macOS builds.
+Status: **milestone 4** (design panel). Next: library (5), pages + export (6), polish (7),
+then Windows and macOS builds.
+
+## Design panel
+
+Select something on the page and open the **Design** tab. Only the settings that fit the selection show:
+layout (down, across, grid, gap, alignment, stack on mobile), size (**Hug / Fill / Fixed** and limits),
+spacing, text, fill (colour, gradient, image with tint), border and corners, shadow, opacity, effects
+(entrance animation, hover), and **Advanced** (anchor ID, class, custom CSS, attributes).
+
+- **Screen sizes:** changes made on Tablet or Mobile apply to that size and smaller, never to Desktop.
+  A dot marks them; click it to reset. Desktop is laid out at least 1200 px wide and zoomed out to fit small windows.
+- **Site colours** come first in every colour picker. Picking one stores a link to it, so later changes in
+  Site styles carry through.
+- A font picked for a single element is embedded in the exported page too.
 
 ## Site styles
 
@@ -52,6 +65,9 @@ The app runs natively on Wayland (`--ozone-platform-hint=auto`) and falls back t
 
 ## Development
 
+With [Nix](https://nixos.org), `nix-shell` provides everything needed (Node, the pinned Electron with its
+libraries, packaging tools). When updating Electron in `package.json`, update `shell.nix` as well.
+
 ```bash
 npm install          # also downloads the Electron binary
 npm run dev          # app with hot reload
@@ -76,7 +92,7 @@ APP_EXECUTABLE=release/linux-unpacked/site-builder npx playwright test
 - `src/preload/` – the only bridge to the OS (`window.platform`, see `src/shared/ipc.ts`).
 - `src/renderer/src/` – React UI around a headless GrapesJS editor:
   `ui/` (shell, top bar, start screen), `panels/` (pages, layers, insert, design),
-  `editor/` (GrapesJS config and hooks), `library/` (sections, templates), `export/`,
+  `panels/design/` (Design panel), `editor/` (GrapesJS config, hooks, per-screen styles and undo in `styles.ts`), `library/` (sections, templates), `export/`,
   `project/` (open, save, autosave).
 - `src/renderer/src/theme/` – theme model, presets, CSS generation, fonts, editor binding (undo).
 - `resources/fonts/` – bundled font files and their licences (generated).
