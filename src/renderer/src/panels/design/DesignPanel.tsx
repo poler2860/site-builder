@@ -34,7 +34,7 @@ function kindOf(comp: Component): Kind {
 
 /** The Design tab for the selected element. */
 export function DesignPanel({ comp }: { comp: Component }) {
-  const editor = useEditorEvents(`component:update component:styleUpdate rule:update undo redo device:select canvas:frame:load ${STYLE_EVENT}`);
+  const editor = useEditorEvents(`page component:update component:styleUpdate rule:update undo redo device:select canvas:frame:load ${STYLE_EVENT}`);
   const device = useApp((s) => s.device);
   useTheme((s) => s.theme); // computed values change with the theme
   const [, measure] = useReducer((n: number) => n + 1, 0);

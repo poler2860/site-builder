@@ -4,6 +4,7 @@ import { useState } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import type { Component } from 'grapesjs';
 import { cleanLink } from '../../editor/links';
+import { anchorOf, pageHref, readLink, sectionsOf, type Link } from '../../editor/pageLinks';
 import { CONTROLS } from '../../library/blocks';
 import { MAP_ATTR, VIDEO_ATTR, parseVideo } from '../../library/components';
 import { ICONS, ICON_GROUPS } from '../../library/iconData';
@@ -18,6 +19,94 @@ const attrsOf = (c: Component) => (c.get('attributes') ?? {}) as Record<string, 
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
 
 export function Content() {
+  const { comp } = useDesign();
+  // A button's icon, or words inside a link: the link's settings show for them too.
+  let link: Component | undefined = comp;
+  while (link && link.get('tagName') !== 'a') link = link.parent();
+  return <>{link && <LinkContent key={link.cid} link={link} />}<SpecialContent /></>;
+}
+
+// ---- Link --------------------------------------------------------------------------
+
+const LINK_KINDS: Record<Link['kind'], string> = { none: 'Nothing', page: 'A page of this site', web: 'Another website', email: 'An email address', phone: 'A phone number' };
+const TYPED = {
+  web: { label: 'Web address', placeholder: 'example.com', error: 'Type an address like example.com.' },
+  email: { label: 'Email address', placeholder: 'name@example.com', error: 'Type an address like name@example.com.' },
+  phone: { label: 'Phone number', placeholder: '+30 210 000 0000', error: 'Type a number like +30 210 000 0000.' },
+};
+const SCHEME = { web: /^https?:/i, email: /^mailto:/i, phone: /^tel:/i };
+
+function LinkContent({ link: comp }: { link: Component }) {
+  const { editor } = useDesign();
+  const attrs = attrsOf(comp);
+  const href = text(attrs.href);
+  const link = readLink(editor, href);
+  // "Another website" was picked, but there is no address yet. Forgotten once the link changes.
+  const [picked, setPicked] = useState<{ kind: Link['kind']; href: string } | null>(null);
+  const kind = picked?.href === href ? picked.kind : link.kind;
+  const pages = editor.Pages.getAll();
+  const go = (to: string) => {
+    const { target, rel, ...rest } = comp.getAttributes({ noClass: true, noStyle: true }) as Record<string, string>;
+    // An email or phone link has no tab to open.
+    comp.setAttributes({ ...rest, ...(/^(mailto|tel):/.test(to) ? {} : { ...(target && { target }), ...(rel && { rel }) }), href: to });
+  };
+  const choose = (next: Link['kind']) => {
+    if (next === link.kind) return setPicked(null);
+    if (next === 'none') return void comp.removeAttributes(['href', 'target', 'rel']);
+    if (next === 'page') return go(pageHref(pages[0]));
+    setPicked({ kind: next, href: text(attrsOf(comp).href) }); // read now: the panel may be a moment behind
+  };
+  const page = link.kind === 'page' ? link.page : undefined;
+  const sections = page && kind === 'page' ? sectionsOf(page) : [];
+  const section = link.kind === 'page' ? link.section : '';
+  const at = sections.findIndex((s) => s.id === section && !!section);
+  return (
+    <Section title="Link">
+      <Row label="Goes to">
+        <select className="select wide" aria-label="Link goes to" value={kind} onChange={(e) => choose(e.target.value as Link['kind'])}>
+          {Object.entries(LINK_KINDS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+        </select>
+      </Row>
+      {kind === 'page' && (
+        <Row label="Page">
+          <select className="select wide" aria-label="Linked page" value={page?.getId() ?? ''} onChange={(e) => go(pageHref(editor.Pages.get(e.target.value)!))}>
+            {!page && <option value="" disabled>Choose a page</option>}
+            {pages.map((p) => <option key={p.getId()} value={p.getId()}>{p.getName()}</option>)}
+          </select>
+        </Row>
+      )}
+      {kind === 'page' && page && (
+        <Row label="Section">
+          <select className="select wide" aria-label="Linked section" value={section && at < 0 ? 'missing' : String(at)}
+            onChange={(e) => go(pageHref(page, Number(e.target.value) < 0 ? '' : anchorOf(editor, sections[Number(e.target.value)])))}>
+            <option value="-1">Top of the page</option>
+            {section && at < 0 && <option value="missing" disabled>Not on the page: {section}</option>}
+            {sections.map((s, i) => <option key={i} value={i}>{s.label}</option>)}
+          </select>
+        </Row>
+      )}
+      {kind === 'page' && !page && <p className="field-error">The page this link went to does not exist.</p>}
+      {kind === 'page' && page && section && at < 0 && <p className="field-error">There is no section named “{section}” on this page.</p>}
+      {(kind === 'web' || kind === 'email' || kind === 'phone') && (
+        <ApplyField key={kind} label={TYPED[kind].label} value={link.kind === kind ? link.address : ''} placeholder={TYPED[kind].placeholder}
+          apply={(v) => {
+            const to = cleanLink(kind === 'phone' ? v.replace(/\s/g, '') : v);
+            if (!to || !SCHEME[kind].test(to)) return TYPED[kind].error;
+            go(to);
+          }} />
+      )}
+      {(kind === 'web' || kind === 'page') && link.kind === kind && (
+        <Row label="Open in a new tab">
+          <Switch label="Open in a new tab" checked={attrs.target === '_blank'}
+            onChange={(on) => (on ? comp.addAttributes({ target: '_blank', rel: 'noopener' }) : comp.removeAttributes(['target', 'rel']))} />
+        </Row>
+      )}
+      {kind === 'none' && <p className="panel-note tight">Clicking it does nothing yet.</p>}
+    </Section>
+  );
+}
+
+function SpecialContent() {
   const { comp } = useDesign();
   const attrs = attrsOf(comp);
   switch (comp.get('type')) {

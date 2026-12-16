@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { FileText, Home, Plus, Trash2 } from 'lucide-react';
 import { useEditorEvents } from '../editor/hooks';
-import { cleanFileName, pageFileName } from '../export/buildPageHtml';
+import { linksTo, pinLinks } from '../editor/pageLinks';
+import { freeFileName, pageFileName } from '../export/fileNames';
 import { addPage } from '../ui/editorActions';
 import { Tip } from '../ui/Tip';
 
@@ -17,13 +18,16 @@ export function PagesPanel() {
     setEditing(null);
     if (!page || !clean || clean === page.getName()) return;
     const isHome = pages.indexOf(page) === 0;
-    page.set({ name: clean, title: clean, ...(isHome ? {} : { fileName: cleanFileName(clean) }) });
+    if (!isHome) pinLinks(editor, page);
+    page.set({ name: clean, title: clean, ...(isHome ? {} : { fileName: freeFileName(editor, clean, page) }) });
   };
 
   const remove = (id: string) => {
     const page = editor.Pages.get(id);
     if (!page || pages.length <= 1) return;
-    if (!confirm(`Delete the page “${page.getName()}”?`)) return;
+    const links = linksTo(editor, page).filter((l) => l.from !== page).length;
+    const warning = links ? `\n\n${links === 1 ? '1 link goes' : `${links} links go`} to this page and will stop working.` : '';
+    if (!confirm(`Delete the page “${page.getName()}”?${warning}`)) return;
     if (page === selected) editor.Pages.select(pages.find((p) => p !== page)!);
     editor.Pages.remove(page);
   };

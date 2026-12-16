@@ -3,10 +3,9 @@
 
 import type { Editor } from 'grapesjs';
 import { useApp } from '../store/app';
-import { pageFileName } from '../export/buildPageHtml';
+import { pageFileName } from '../export/fileNames';
 import { isTyping } from './flush';
-import { cleanLink } from './links';
-import { anchorId } from './styles';
+import { sectionsOf, shownHref, typedHref } from './pageLinks';
 
 interface Rte {
   el: HTMLElement;
@@ -53,11 +52,12 @@ function openLinkForm(editor: Editor, rte: Rte) {
   input.placeholder = 'Web address, email or page';
   input.setAttribute('aria-label', 'Link address');
   input.setAttribute('list', 'sb-link-targets');
-  input.value = link?.getAttribute('href') ?? '';
+  input.value = shownHref(editor, link?.getAttribute('href') ?? '');
   const targets = document.createElement('datalist');
   targets.id = 'sb-link-targets';
   for (const page of editor.Pages.getAll()) targets.append(new Option(page.getName(), pageFileName(editor, page)));
-  for (const c of editor.getWrapper()?.find('[id]') ?? []) if (anchorId(c)) targets.append(new Option('On this page', `#${anchorId(c)}`));
+  const here = editor.Pages.getSelected();
+  for (const s of here ? sectionsOf(here) : []) if (s.id) targets.append(new Option(`On this page: ${s.label}`, `#${s.id}`));
   const button = (text: string, type: 'submit' | 'button') => Object.assign(document.createElement('button'), { textContent: text, type });
   const ok = button(link ? 'Update' : 'Add link', 'submit');
   form.append(input, targets, ok);
@@ -93,7 +93,7 @@ function openLinkForm(editor: Editor, rte: Rte) {
   }
   form.onsubmit = (e) => {
     e.preventDefault();
-    const href = cleanLink(input.value);
+    const href = typedHref(editor, input.value);
     if (!href) {
       input.setAttribute('aria-invalid', 'true');
       return useApp.getState().showToast('Type an address like example.com or name@example.com.');

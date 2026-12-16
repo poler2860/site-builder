@@ -39,7 +39,7 @@ test('save, then reopen from the recent list', async () => {
 
   const files = unzipSync(new Uint8Array(readFileSync(sitePath)));
   expect(Object.keys(files)).toEqual(expect.arrayContaining(['project.json', 'thumb.png']));
-  expect(JSON.parse(strFromU8(files['project.json']))).toMatchObject({ format: 'site-builder-project', version: 1, name: 'Club site' });
+  expect(JSON.parse(strFromU8(files['project.json']))).toMatchObject({ format: 'site-builder-project', version: 2, name: 'Club site' });
 
   // Back to the start screen (nothing unsaved, so no question), then reopen.
   await menu(app, 'File', 'New Site…');

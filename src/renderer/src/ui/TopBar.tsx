@@ -3,7 +3,7 @@ import {
   ChevronDown, Download, Eye, FileText, FolderOpen, HelpCircle, Home, Monitor, Plus, Redo2, Save, Smartphone, Tablet, Undo2, LayoutGrid,
 } from 'lucide-react';
 import { useEditorEvents } from '../editor/hooks';
-import { pageFileName } from '../export/buildPageHtml';
+import { pageFileName } from '../export/fileNames';
 import { exportCurrentPage } from '../export/exportPage';
 import { flushEdits } from '../editor/flush';
 import { modKey } from '../platform';
