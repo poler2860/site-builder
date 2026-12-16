@@ -12,6 +12,7 @@ export type MenuCommand =
   | 'zoom-in'
   | 'zoom-out'
   | 'zoom-fit'
+  | 'zoom-selection'
   | 'zoom-100'
   | 'preview'
   | 'device-desktop'

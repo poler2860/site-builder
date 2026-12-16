@@ -1,9 +1,14 @@
 // Elements that are more than plain HTML: icon, video, map, embed code and form fields.
 // The page stores only the choice (an icon name, an address); the real content is made on export.
-// In the canvas a video, map or embed is a placeholder, so nothing from the internet runs in the editor.
+// On the canvas a video, map or embed is a placeholder, so nothing from the internet runs while editing.
+// Preview loads the real map. Videos (YouTube refuses to play inside an app) and embed code need the exported page.
 
 import type { Component, Editor } from 'grapesjs';
+import { useApp } from '../store/app';
 import { ICON_ATTR, iconSvg } from './icons';
+
+/** Preview was opened or closed. */
+export const PREVIEW_EVENT = 'sb:preview';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -45,6 +50,8 @@ interface Special {
   output(c: Component): string;
   /** Inside of the element on the canvas. */
   canvas(c: Component): string;
+  /** Preview shows the exported content, from the internet. */
+  online?: boolean;
 }
 
 const SPECIAL: Special[] = [
@@ -62,6 +69,7 @@ const SPECIAL: Special[] = [
   },
   {
     type: 'sb-map',
+    online: true,
     match: (el) => el.hasAttribute(MAP_ATTR),
     output: (c) => mapHtml(attr(c, MAP_ATTR)),
     canvas: (c) => card('map-pin', 'Map', attr(c, MAP_ATTR) || 'Add an address in the Design tab'),
@@ -90,7 +98,7 @@ const CONTROL_TAGS = ['input', 'textarea', 'select'];
 
 /** GrapesJS plugin: registers the element types. */
 export function libraryComponents(editor: Editor) {
-  for (const { type, match, output, canvas } of SPECIAL) {
+  for (const { type, match, output, canvas, online } of SPECIAL) {
     editor.Components.addType(type, {
       isComponent: (el) => !!el.hasAttribute && match(el),
       model: {
@@ -105,9 +113,11 @@ export function libraryComponents(editor: Editor) {
       view: {
         init({ model }: { model: Component }) {
           this.listenTo(model, 'change:attributes change:code', () => (this as unknown as { onRender(): void }).onRender());
+          if (online) this.listenTo(editor.getModel(), PREVIEW_EVENT, () => (this as unknown as { onRender(): void }).onRender());
         },
         onRender(this: { el: HTMLElement; model: Component }) {
-          this.el.innerHTML = canvas(this.model);
+          const live = online && useApp.getState().previewing && navigator.onLine;
+          this.el.innerHTML = (live && output(this.model)) || canvas(this.model);
         },
       },
     });

@@ -20,6 +20,10 @@ export function attachCanvasRuntime(editor: Editor) {
     doc.head.append(script);
     // Links and forms must not leave the page being edited.
     doc.addEventListener('submit', (e) => e.preventDefault(), true);
+    // The engine opens text for typing on a double click, also in Preview.
+    doc.addEventListener('dblclick', (e) => {
+      if (!doc.documentElement.classList.contains('sb-editing')) e.stopImmediatePropagation();
+    }, true);
     doc.addEventListener('click', (e) => {
       const editing = doc.documentElement.classList.contains('sb-editing');
       const el = e.target as Element;

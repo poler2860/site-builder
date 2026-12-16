@@ -70,5 +70,5 @@ export async function closeApp(app: ElectronApplication) {
 
 export async function openTemplate(win: Page, name = /Team website/) {
   await win.getByRole('button', { name }).click();
-  await expect(win.frameLocator('.gjs-frame').locator('body')).toBeVisible();
+  await expect(win.frameLocator('.gjs-frame >> nth=0').locator('body')).toBeVisible();
 }

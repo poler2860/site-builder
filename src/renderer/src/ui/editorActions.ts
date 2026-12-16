@@ -1,11 +1,13 @@
 import type { Component, Editor } from 'grapesjs';
 import { DESKTOP_MIN_WIDTH, DEVICES } from '../editor/config';
 import { getEditor } from '../editor/instance';
+import { finishTyping, flushEdits } from '../editor/flush';
 import { cleanFileName, freeFileName, pageFileName } from '../export/fileNames';
 import { addSharedTo } from '../editor/shared';
 import { ELEMENTS } from '../library/blocks';
 import { useApp, type DeviceId } from '../store/app';
-import { fitAll, isDesignRunning, panTo } from '../canvas/designMode';
+import { fitAll, fitSelection, goToFrame, isDesignRunning, panTo } from '../canvas/designMode';
+import { zoomStop } from '../canvas/geometry';
 
 /** Zoom that fits the selected device width into the canvas area. */
 export function fitZoom(device: DeviceId) {
@@ -63,6 +65,35 @@ export function zoomToFit() {
   const s = useApp.getState();
   if (isDesignRunning()) fitAll();
   else s.setZoom(fitZoom(s.device));
+}
+
+/** Zoom to the selected element. Simple mode only scrolls to it. */
+export function zoomToSelection() {
+  if (isDesignRunning()) return fitSelection();
+  const selected = getEditor()?.getSelected();
+  if (selected) showElement(selected);
+}
+
+/** Open or close Preview. Text being typed in is closed first, or it would stay editable in Preview. */
+export async function showPreview(on: boolean) {
+  const editor = getEditor();
+  if (on && editor) {
+    await finishTyping(editor);
+    flushEdits();
+  }
+  useApp.getState().setPreviewing(on);
+}
+
+/** One step closer or further away. */
+export function zoomStep(direction: 1 | -1) {
+  const s = useApp.getState();
+  s.setZoom(isDesignRunning() ? zoomStop(s.zoom, direction) : s.zoom + 10 * direction);
+}
+
+/** The screen size buttons: switch to it (Simple) or go to its frame (Design). */
+export function chooseDevice(device: DeviceId) {
+  if (isDesignRunning()) goToFrame(device);
+  else useApp.getState().setDevice(device);
 }
 
 /** Click on a block: add it near the selection and select it. */

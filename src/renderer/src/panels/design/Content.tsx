@@ -124,7 +124,7 @@ function SpecialContent() {
     case 'sb-map':
       return (
         <Section title="Map">
-          <ApplyField label="Place" value={text(attrs[MAP_ATTR])} placeholder="Street 1, City" hint="An address or the name of a place. The exported page shows it on Google Maps."
+          <ApplyField label="Place" value={text(attrs[MAP_ATTR])} placeholder="Street 1, City" hint="An address or the name of a place. Preview and the exported page show it on Google Maps."
             apply={(v) => void comp.addAttributes({ [MAP_ATTR]: v.trim() })} />
         </Section>
       );

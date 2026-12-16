@@ -3,14 +3,14 @@ import * as Tooltip from '@radix-ui/react-tooltip';
 import type { MenuCommand } from '@shared/ipc';
 import { getEditor } from './editor/instance';
 import { exportCurrentPage } from './export/exportPage';
-import { flushEdits } from './editor/flush';
+import { flushEdits, isTyping as isTypingOnPage } from './editor/flush';
 import { platform } from './platform';
 import { useApp } from './store/app';
 import { EditorScreen } from './ui/EditorScreen';
 import { HelpDialog } from './ui/HelpDialog';
 import { StartScreen } from './ui/StartScreen';
 import { Toast } from './ui/Toast';
-import { zoomToFit } from './ui/editorActions';
+import { chooseDevice, showPreview, zoomStep, zoomToFit, zoomToSelection } from './ui/editorActions';
 import { autosaveTick, leaveToStart, openProjectDialog, openProjectFile, saveProject, saveThenClose } from './project/actions';
 
 
@@ -35,14 +35,15 @@ function runCommand(command: MenuCommand) {
     case 'export': exportCurrentPage(); break;
     case 'undo': flushEdits(); editor.UndoManager.undo(); break;
     case 'redo': flushEdits(); editor.UndoManager.redo(); break;
-    case 'zoom-in': s.setZoom(s.zoom + 10); break;
-    case 'zoom-out': s.setZoom(s.zoom - 10); break;
+    case 'zoom-in': zoomStep(1); break;
+    case 'zoom-out': zoomStep(-1); break;
     case 'zoom-100': s.setZoom(100); break;
     case 'zoom-fit': zoomToFit(); break;
-    case 'preview': s.setPreviewing(!s.previewing); break;
-    case 'device-desktop': s.setDevice('desktop'); break;
-    case 'device-tablet': s.setDevice('tablet'); break;
-    case 'device-mobile': s.setDevice('mobile'); break;
+    case 'zoom-selection': zoomToSelection(); break;
+    case 'preview': void showPreview(!s.previewing); break;
+    case 'device-desktop': chooseDevice('desktop'); break;
+    case 'device-tablet': chooseDevice('tablet'); break;
+    case 'device-mobile': chooseDevice('mobile'); break;
   }
 }
 
@@ -74,7 +75,7 @@ export default function App() {
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
     platform.getAppInfo().then((info) => {
-      useApp.setState({ designTrial: info.designMode });
+      useApp.getState().allowDesignMode(info.designMode);
       timer = setInterval(() => void autosaveTick(), info.autosaveSeconds * 1000);
     });
     return () => clearInterval(timer);
@@ -91,6 +92,12 @@ export default function App() {
       if (e.key === 'Escape' && s.previewing) return s.setPreviewing(false);
       if (e.key === 'F1') return s.setHelpOpen(true);
       const mod = e.ctrlKey || e.metaKey;
+      // Shift+1 also types "!", so only while nothing is being typed.
+      const editor = getEditor();
+      if (e.shiftKey && !mod && !e.altKey && editor && !isTyping(document.activeElement) && !isTypingOnPage(editor)) {
+        if (e.code === 'Digit1') return runCommand('zoom-fit');
+        if (e.code === 'Digit2') return runCommand('zoom-selection');
+      }
       if (!mod || isTyping(document.activeElement)) return;
       if (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y') flushEdits(); // the editor's own undo key follows
       if (e.key === '=' || e.key === '+') { e.preventDefault(); runCommand('zoom-in'); }

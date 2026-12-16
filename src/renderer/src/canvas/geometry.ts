@@ -23,8 +23,12 @@ export const FRAME_GAP = 80;
 export const MIN_ZOOM = 0.05;
 export const MAX_ZOOM = 4;
 
-export const frameX = (device: DeviceId) =>
-  FRAME_ORDER.slice(0, FRAME_ORDER.indexOf(device)).reduce((x, d) => x + FRAME_WIDTHS[d] + FRAME_GAP, 0);
+/** Left edge of a frame; only the frames that are shown take up room. */
+export const frameX = (device: DeviceId, shown: DeviceId[] = FRAME_ORDER) =>
+  shown.slice(0, Math.max(0, shown.indexOf(device))).reduce((x, d) => x + FRAME_WIDTHS[d] + FRAME_GAP, 0);
+
+/** From the left edge of the first frame to the right edge of the last. */
+export const framesWidth = (shown: DeviceId[]) => shown.reduce((w, d) => w + FRAME_WIDTHS[d], 0) + FRAME_GAP * (shown.length - 1);
 
 export const clampZoom = (zoom: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
 
@@ -43,6 +47,28 @@ export function fitRange(area: Size, left: number, width: number, margin = 48): 
   const zoom = Math.min(1, clampZoom((area.width - margin * 2) / width));
   return { zoom, x: (area.width - width * zoom) / 2 - left * zoom, y: margin };
 }
+
+export interface Box extends Point, Size {}
+
+/** Fit a box into the area, both ways and centred. Small things are shown at 100%, not blown up. */
+export function fitBox(area: Size, box: Box, margin = 64): Camera {
+  const zoom = Math.min(1, clampZoom(Math.min((area.width - margin * 2) / Math.max(1, box.width), (area.height - margin * 2) / Math.max(1, box.height))));
+  return { zoom, x: area.width / 2 - (box.x + box.width / 2) * zoom, y: area.height / 2 - (box.y + box.height / 2) * zoom };
+}
+
+/** Part of the frames stays on the screen, so nobody gets lost on an empty canvas. */
+export function keepInView(camera: Camera, area: Size, content: Size, keep = 80): Camera {
+  const clamp = (at: number, length: number, room: number) => Math.max(keep - length * camera.zoom, Math.min(room - keep, at));
+  return { zoom: camera.zoom, x: clamp(camera.x, content.width, area.width), y: clamp(camera.y, content.height, area.height) };
+}
+
+const ZOOM_STOPS = [5, 7, 10, 15, 20, 25, 33, 50, 67, 80, 100, 125, 150, 200, 300, 400];
+
+/** The next zoom (in percent) for the zoom buttons: even steps to the eye, whatever the zoom is. */
+export const zoomStop = (percent: number, direction: 1 | -1) =>
+  direction > 0
+    ? ZOOM_STOPS.find((z) => z > percent) ?? ZOOM_STOPS[ZOOM_STOPS.length - 1]
+    : ZOOM_STOPS.filter((z) => z < percent).pop() ?? ZOOM_STOPS[0];
 
 /** The engine scales around the middle of the canvas area; translate our camera to its coordinates. */
 export const engineCoords = (camera: Camera, area: Size): Point => ({
