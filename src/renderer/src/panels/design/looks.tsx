@@ -1,5 +1,6 @@
 // Text, Fill, Border and corners, Shadow and opacity, Effects.
 
+import { elementOf } from '../../canvas/frames';
 import { useRef } from 'react';
 import { AlignCenter, AlignJustify, AlignLeft, AlignRight, ImagePlus } from 'lucide-react';
 import { fillStyles, parseFill, px, type Fill } from '../../editor/cssValues';
@@ -290,12 +291,12 @@ export function ShadowOpacity({ shadow }: { shadow: boolean }) {
 // ---- Effects ---------------------------------------------------------------------------
 
 export function Effects() {
-  const { comp } = useDesign();
+  const { editor, comp } = useDesign();
   const attrs = comp.getAttributes({ noClass: true, noStyle: true }) as Record<string, string>;
   const choose = (attr: string, value: string) => (value ? comp.addAttributes({ [attr]: value }) : comp.removeAttributes(attr));
   /** Play the entrance once on the canvas. */
   const play = () => {
-    const el = comp.getEl() as HTMLElement | undefined;
+    const el = elementOf(editor, comp);
     if (!el) return;
     el.classList.remove('sb-in');
     void el.offsetWidth; // restart the animation

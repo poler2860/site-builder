@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phase 0 in progress**. Branch: `figma-canvas`. Written 16 December 2026 against version 0.5.0.
+Status: **phase 0 done, all conditions met**. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0.
 
 ## Goal
 
@@ -69,7 +69,7 @@ arrow keys move in the order, or by 1 px (10 with `Shift`) when free. None act w
 | Part | Approach |
 |---|---|
 | Frames | Main frame plus two `refFrame` frames, added without an undo step and removed from saved and recovery data. |
-| Pan and zoom | Our own input handling and one shared screen-to-page conversion, driving the engine's canvas position. |
+| Pan and zoom | Our own camera (`canvas/geometry.ts`), which drives the engine's zoom and position. |
 | Overlay | One React layer above the canvas for outlines, handles, distances and guides. The engine's own is off in this mode. |
 | Active size | `device` in `store/app.ts` follows the clicked frame, so `editor/styles.ts` and the Design panel keep working. |
 | Writing styles | Always through `setStyles()`, which already gives per-size rules and one undo step per drag. |
@@ -90,6 +90,24 @@ Each phase ends with something to try, passing tests, and a decision to continue
 Three frames inside the real app behind a hidden setting, with theme, fonts, Design panel, undo and save working.
 **Continue only if:** SenseLab pans and zooms smoothly; a change shows in all frames within 50 ms; undo takes one step; a
 saved file has no extra frames; switching modes keeps undo. If one fails, stop and choose a fallback below.
+
+**Result (16 December 2026): continue.**
+
+| Condition | Measured |
+|---|---|
+| Smooth pan and zoom | SenseLab, and a page five times as long: a new picture every 10 ms, 95% of the time within 10.1 ms |
+| A change shows in all frames within 50 ms | 0.5 ms typical, 1.2 ms at most; 1.9 ms at most on the long page |
+| One undo step | Yes, also after switching modes |
+| No extra frames in saved files | Yes |
+| Switching keeps undo | Yes; switching takes about half a second on SenseLab |
+
+Memory rises from about 605 to 660 MB with SenseLab.
+
+What we learned:
+- The experimental infinite canvas is **not needed**. Frames are placed with CSS; pan and zoom are ours (`src/renderer/src/canvas/`).
+- The engine keeps one "main" and one "current" frame. Both must point at the active frame, or dropping and measuring go wrong.
+- Pages with parts as tall as the window (`vh`) get a 900 px frame that scrolls.
+- Preview always shows one screen size, as in Simple mode.
 
 ### Phase 1: canvas and frames (medium)
 Mode switch, frames with names, smooth pan and zoom, fit, active frame, hide frames, switch pages.
@@ -121,7 +139,7 @@ Full SenseLab test, help and README, old files, Linux packages. Ships as **beta*
 
 | Risk | What we do |
 |---|---|
-| The infinite canvas is marked *experimental* in GrapesJS | Version is pinned. We use little of it and keep it behind our own code. |
+| We use some inner parts of GrapesJS (main frame, view list) | Version is pinned; `canvas.spec.ts` covers each use. |
 | Very large pages slow down with three frames | Measured in phase 0. Fallback: only the active frame is live, the others refresh after an edit. |
 | Switching modes loses undo | Tested in phase 0. Fallback: show the mode on one editor and only change the view. |
 | People change the wrong size by accident | Active frame marking, the panel note, and "Reset" as today. |

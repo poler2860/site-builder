@@ -10,7 +10,7 @@ import { EditorScreen } from './ui/EditorScreen';
 import { HelpDialog } from './ui/HelpDialog';
 import { StartScreen } from './ui/StartScreen';
 import { Toast } from './ui/Toast';
-import { fitZoom } from './ui/editorActions';
+import { zoomToFit } from './ui/editorActions';
 import { autosaveTick, leaveToStart, openProjectDialog, openProjectFile, saveProject, saveThenClose } from './project/actions';
 
 
@@ -38,7 +38,7 @@ function runCommand(command: MenuCommand) {
     case 'zoom-in': s.setZoom(s.zoom + 10); break;
     case 'zoom-out': s.setZoom(s.zoom - 10); break;
     case 'zoom-100': s.setZoom(100); break;
-    case 'zoom-fit': s.setZoom(fitZoom(s.device)); break;
+    case 'zoom-fit': zoomToFit(); break;
     case 'preview': s.setPreviewing(!s.previewing); break;
     case 'device-desktop': s.setDevice('desktop'); break;
     case 'device-tablet': s.setDevice('tablet'); break;
@@ -74,6 +74,7 @@ export default function App() {
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
     platform.getAppInfo().then((info) => {
+      useApp.setState({ designTrial: info.designMode });
       timer = setInterval(() => void autosaveTick(), info.autosaveSeconds * 1000);
     });
     return () => clearInterval(timer);

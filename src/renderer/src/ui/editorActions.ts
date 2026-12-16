@@ -4,7 +4,8 @@ import { getEditor } from '../editor/instance';
 import { cleanFileName, pageFileName } from '../export/buildPageHtml';
 import { addSharedTo } from '../editor/shared';
 import { ELEMENTS } from '../library/blocks';
-import type { DeviceId } from '../store/app';
+import { useApp, type DeviceId } from '../store/app';
+import { fitAll, isDesignRunning, panTo } from '../canvas/designMode';
 
 /** Zoom that fits the selected device width into the canvas area. */
 export function fitZoom(device: DeviceId) {
@@ -51,6 +52,19 @@ function target(editor: Editor, isElement: boolean): { parent: Component; at: nu
   return { parent: wrapper, at: section ? section.index() + 1 : wrapper.components().length };
 }
 
+/** Bring an element into view on the canvas. */
+export function showElement(comp: Component) {
+  if (isDesignRunning()) requestAnimationFrame(() => panTo(comp)); // after the new element is laid out
+  else comp.getEl()?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+/** Zoom so the page (Simple) or all screen sizes (Design) fit the window. */
+export function zoomToFit() {
+  const s = useApp.getState();
+  if (isDesignRunning()) fitAll();
+  else s.setZoom(fitZoom(s.device));
+}
+
 /** Click on a block: add it near the selection and select it. */
 export function insertBlock(editor: Editor, blockId: string) {
   const block = editor.Blocks.get(blockId);
@@ -65,7 +79,7 @@ export function insertBlock(editor: Editor, blockId: string) {
   const first = Array.isArray(added) ? added.find((c) => c.get('type') !== 'textnode') : added;
   if (first) {
     editor.select(first);
-    first.getEl()?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    showElement(first);
   }
 }
 

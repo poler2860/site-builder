@@ -26,6 +26,8 @@ export interface AppInfo {
   isDev: boolean;
   /** How often unsaved work is copied to the recovery file. */
   autosaveSeconds: number;
+  /** Show the switch to Design mode, which is still a trial. */
+  designMode: boolean;
 }
 
 /** GrapesJS project JSON (pages, styles, assets, symbols). */

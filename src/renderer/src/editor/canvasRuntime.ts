@@ -25,7 +25,7 @@ export function attachCanvasRuntime(editor: Editor) {
       if (el.closest?.('a[href]') || (editing && el.closest?.('summary, label'))) e.preventDefault();
     });
   });
-  editor.on('component:selected', (c: Component) => reveal(c));
+  editor.on('component:selected', (c: Component) => editor.Canvas.getFrames().forEach((f) => reveal(c.getEl(f))));
 }
 
 /** Switch all canvases between editing and Preview, and undo what was opened in Preview. */
@@ -43,8 +43,7 @@ export function setCanvasPreview(on: boolean) {
 }
 
 /** Selecting something in a closed tab or another slide brings it into view; the buttons work too. */
-function reveal(comp: Component) {
-  const el = comp.getEl();
+function reveal(el: HTMLElement | undefined) {
   if (!el?.closest) return;
   const tabs = el.closest('[data-sb-tabs]');
   if (tabs) {

@@ -4,6 +4,7 @@
 //   So a change made on Mobile never touches Desktop.
 // - A burst of changes (dragging a slider) shows at once but becomes one undo step, like theme edits.
 
+import { elementOf, frameDocs } from '../canvas/frames';
 import type { Component, CssRule, Editor } from 'grapesjs';
 import { useApp, type DeviceId } from '../store/app';
 import { FONTS, loadFontsInto } from '../theme/fonts';
@@ -115,7 +116,7 @@ export interface StyleSnapshot {
 
 /** Everything the panel needs to know about an element on a screen size. */
 export function readStyles(editor: Editor, comp: Component, device: DeviceId): StyleSnapshot {
-  const el = comp.getEl() as HTMLElement | undefined;
+  const el = elementOf(editor, comp);
   const view = el?.ownerDocument.defaultView;
   const id = comp.getId();
   const upTo = DEVICE_ORDER.indexOf(device);
@@ -158,10 +159,8 @@ export const fontIdsInCss = (css: string) =>
 /** Connect style handling to a freshly created editor. */
 export function attachStyles(editor: Editor) {
   const loadFonts = () => {
-    const doc = editor.Canvas.getDocument();
-    if (!doc) return;
     const families = editor.Css.getRules().map((r) => (r.getStyle() as Styles)['font-family'] ?? '').join(';');
-    void loadFontsInto(doc, fontIdsInCss(families));
+    frameDocs(editor).forEach((doc) => void loadFontsInto(doc, fontIdsInCss(families)));
   };
   editor.on(`canvas:frame:load:body undo redo ${STYLE_EVENT}`, loadFonts);
   // The editor's own undo keys (also pressed inside the canvas) and switching elements end a burst.

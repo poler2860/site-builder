@@ -186,6 +186,7 @@ ipcMain.handle(IPC.getAppInfo, (): AppInfo => ({
   platform: process.platform,
   isDev,
   autosaveSeconds,
+  designMode: process.env['SITE_BUILDER_DESIGN_MODE'] === '1',
 }));
 
 ipcMain.on(IPC.setWindowTitle, (e, projectName: string, dirty: boolean) => {

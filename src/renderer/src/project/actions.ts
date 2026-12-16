@@ -9,6 +9,8 @@ import { newProjectData } from '../library/templates';
 import { platform } from '../platform';
 import { useApp } from '../store/app';
 import { finishTyping, flushEdits, isTyping } from '../editor/flush';
+import { withoutMirrors } from '../canvas/frames';
+import { showPageTop } from '../canvas/designMode';
 import { getTheme } from '../theme/state';
 
 let busy = false;
@@ -16,7 +18,7 @@ let busy = false;
 /** GrapesJS data plus the site theme and the saved sections. */
 function fullProjectData(editor: Editor) {
   flushEdits();
-  return { ...editor.getProjectData(), siteTheme: getTheme(), savedSections: getSaved() };
+  return { ...withoutMirrors(editor.getProjectData()), siteTheme: getTheme(), savedSections: getSaved() };
 }
 
 /** Run one file action at a time (no stacked dialogs). */
@@ -41,6 +43,7 @@ async function prepareThumbnail(): Promise<{ rect?: Rect; restore(): void }> {
   const selected = editor.getSelectedAll();
   // Show the top of the page, without the scrollbar.
   const view = editor.Canvas.getWindow();
+  const goBack = showPageTop();
   const scrollY = view?.scrollY ?? 0;
   view?.scrollTo(0, 0);
   editor.select();
@@ -59,6 +62,7 @@ async function prepareThumbnail(): Promise<{ rect?: Rect; restore(): void }> {
     restore() {
       document.body.classList.remove('capturing');
       view?.scrollTo(0, scrollY);
+      goBack();
       if (selected.length) editor.select(selected);
     },
   };

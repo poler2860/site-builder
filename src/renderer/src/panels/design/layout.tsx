@@ -1,5 +1,6 @@
 // Layout, Size and Spacing.
 
+import { elementOf } from '../../canvas/frames';
 import { useState } from 'react';
 import { Link2, Link2Off } from 'lucide-react';
 import { SIDES, boxSide, px, splitTop, type Side } from '../../editor/cssValues';
@@ -185,10 +186,10 @@ const SIZE_OPTIONS = [
 ];
 
 function SizeRow({ axis, isMedia }: { axis: 'width' | 'height'; isMedia: boolean }) {
-  const { snap, set, comp } = useDesign();
+  const { editor, snap, set, comp } = useDesign();
   const mode = sizeState(snap, axis, isMedia);
   // Real size of the box; the computed value is "auto" for inline elements.
-  const laidOut = (comp.getEl() as HTMLElement | undefined)?.[axis === 'width' ? 'offsetWidth' : 'offsetHeight'] ?? 0;
+  const laidOut = (elementOf(editor, comp))?.[axis === 'width' ? 'offsetWidth' : 'offsetHeight'] ?? 0;
   const size = px(snap.computed?.[axis]) ?? laidOut;
   const label = cap(axis);
   return (

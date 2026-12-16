@@ -5,6 +5,8 @@ export type Screen = 'start' | 'editor';
 export type LeftTab = 'pages' | 'layers' | 'insert';
 export type InsertTab = 'sections' | 'elements';
 export type RightTab = 'design' | 'site';
+/** Simple: one screen size at a time. Design: all sizes side by side (trial). */
+export type EditorMode = 'simple' | 'design';
 export type DeviceId = 'desktop' | 'tablet' | 'mobile';
 
 /** One open project. A new session (new id) remounts the editor. */
@@ -25,6 +27,9 @@ interface AppState {
   leftTab: LeftTab;
   insertTab: InsertTab;
   rightTab: RightTab;
+  mode: EditorMode;
+  /** The switch to Design mode is shown. */
+  designTrial: boolean;
   device: DeviceId;
   zoom: number; // percent
   previewing: boolean;
@@ -38,6 +43,7 @@ interface AppState {
   setLeftTab(tab: LeftTab): void;
   setInsertTab(tab: InsertTab): void;
   setRightTab(tab: RightTab): void;
+  setMode(mode: EditorMode): void;
   setDevice(device: DeviceId): void;
   setZoom(zoom: number): void;
   setPreviewing(on: boolean): void;
@@ -57,6 +63,8 @@ export const useApp = create<AppState>((set) => ({
   leftTab: 'insert',
   insertTab: 'sections',
   rightTab: 'design',
+  mode: 'simple',
+  designTrial: false,
   device: 'desktop',
   zoom: 100,
   previewing: false,
@@ -71,6 +79,7 @@ export const useApp = create<AppState>((set) => ({
       filePath: p.filePath,
       dirty: !!p.restored,
       changes: 0,
+      mode: 'simple',
       device: 'desktop',
       zoom: 100,
       previewing: false,
@@ -81,6 +90,7 @@ export const useApp = create<AppState>((set) => ({
   setLeftTab: (leftTab) => set({ leftTab }),
   setInsertTab: (insertTab) => set({ insertTab }),
   setRightTab: (rightTab) => set({ rightTab }),
+  setMode: (mode) => set({ mode }),
   setDevice: (device) => set({ device }),
   setZoom: (zoom) => set({ zoom: Math.max(25, Math.min(200, Math.round(zoom))) }),
   setPreviewing: (previewing) => set({ previewing }),

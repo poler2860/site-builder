@@ -7,10 +7,11 @@ import { pageFileName } from '../export/buildPageHtml';
 import { exportCurrentPage } from '../export/exportPage';
 import { flushEdits } from '../editor/flush';
 import { modKey } from '../platform';
+import { switchMode } from '../canvas/designMode';
 import { useApp, type DeviceId } from '../store/app';
 import { Logo } from './StartScreen';
 import { Tip } from './Tip';
-import { addPage, fitZoom } from './editorActions';
+import { addPage, zoomToFit } from './editorActions';
 import { leaveToStart, openProjectDialog, saveProject } from '../project/actions';
 
 const DEVICE_BUTTONS: { id: DeviceId; label: string; icon: typeof Monitor; key: string }[] = [
@@ -21,7 +22,7 @@ const DEVICE_BUTTONS: { id: DeviceId; label: string; icon: typeof Monitor; key: 
 
 export function TopBar() {
   const editor = useEditorEvents('page undo redo change:changesCount');
-  const { projectName, filePath, dirty, device, zoom, setDevice, setZoom, setPreviewing, setHelpOpen } = useApp();
+  const { projectName, filePath, dirty, device, zoom, mode, designTrial, setDevice, setZoom, setPreviewing, setHelpOpen } = useApp();
   const pages = editor.Pages.getAll();
   const page = editor.Pages.getSelected();
   const um = editor.UndoManager;
@@ -80,6 +81,12 @@ export function TopBar() {
       </div>
 
       <div className="topbar-group topbar-center">
+        {designTrial && (
+          <div className="segmented" role="group" aria-label="Mode">
+            <button aria-pressed={mode === 'simple'} onClick={() => void switchMode('simple', editor)}>Simple</button>
+            <button aria-pressed={mode === 'design'} onClick={() => void switchMode('design', editor)}>Design</button>
+          </div>
+        )}
         <div className="segmented" role="group" aria-label="Screen size">
           {DEVICE_BUTTONS.map(({ id, label, icon: Icon, key }) => (
             <Tip key={id} label={`${label} view`} keys={key}>
@@ -101,7 +108,7 @@ export function TopBar() {
               {[50, 75, 100, 150].map((z) => (
                 <Menu.Item key={z} className="menu-item" onSelect={() => setZoom(z)}>{z}%</Menu.Item>
               ))}
-              <Menu.Item className="menu-item" onSelect={() => setZoom(fitZoom(device))}>Fit to window <span className="menu-hint">Shift+1</span></Menu.Item>
+              <Menu.Item className="menu-item" onSelect={() => zoomToFit()}>Fit to window <span className="menu-hint">Shift+1</span></Menu.Item>
             </Menu.Content>
           </Menu.Portal>
         </Menu.Root>

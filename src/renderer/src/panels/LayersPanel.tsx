@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Component, Editor } from 'grapesjs';
 import { ChevronRight, Eye, EyeOff, Layers3 } from 'lucide-react';
 import { useEditorEvents } from '../editor/hooks';
+import { showElement } from '../ui/editorActions';
 import { describe } from '../editor/names';
 
 const EVENTS = 'component:add component:remove component:update:components component:toggled component:update:name layer:component page';
@@ -74,7 +75,7 @@ function LayerRow({ c, depth, editor, open, toggle, selected }: {
         className={'tree-row' + (isSel ? ' selected' : '') + (visible ? '' : ' hidden-layer')}
         style={{ paddingLeft: 4 + depth * 14 }}
         onClick={(e) => (e.shiftKey ? editor.selectToggle(c) : editor.select(c))}
-        onDoubleClick={() => c.getEl()?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+        onDoubleClick={() => showElement(c)}
       >
         {kids.length ? (
           <button className={'tree-caret' + (isOpen ? ' open' : '')} aria-label={isOpen ? 'Collapse' : 'Expand'} onClick={(e) => { e.stopPropagation(); toggle(c.cid); }}>

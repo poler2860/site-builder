@@ -12,10 +12,10 @@ export interface Launched {
 }
 
 /** Start the app with its own data folder (recent files, recovery, single-instance lock). */
-export async function launch(userData: string, files: string[] = []): Promise<Launched> {
+export async function launch(userData: string, files: string[] = [], extraEnv: Record<string, string> = {}): Promise<Launched> {
   // APP_EXECUTABLE=release/linux-unpacked/site-builder tests the packaged app instead of the build.
   const exe = process.env.APP_EXECUTABLE;
-  const env = { ...process.env, SITE_BUILDER_USER_DATA: userData, SITE_BUILDER_AUTOSAVE_SECONDS: '1' } as Record<string, string>;
+  const env = { ...process.env, SITE_BUILDER_USER_DATA: userData, SITE_BUILDER_AUTOSAVE_SECONDS: '1', ...extraEnv } as Record<string, string>;
   const app = exe
     ? await electron.launch({ executablePath: exe, args: files, env })
     : await electron.launch({ args: ['.', ...files], cwd: root, env });

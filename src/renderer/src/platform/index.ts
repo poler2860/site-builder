@@ -8,7 +8,7 @@ declare global {
 
 /** Browser fallback so the UI can also run in a normal browser tab during development. */
 const webPlatform: PlatformAPI = {
-  getAppInfo: async () => ({ name: 'Site Builder', version: 'dev', platform: 'linux', isDev: true, autosaveSeconds: 30 }),
+  getAppInfo: async () => ({ name: 'Site Builder', version: 'dev', platform: 'linux', isDev: true, autosaveSeconds: 30, designMode: true }),
   setWindowTitle: (name, dirty) => {
     document.title = `${dirty ? '• ' : ''}${name} — Site Builder`;
   },

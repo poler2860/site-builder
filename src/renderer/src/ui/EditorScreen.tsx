@@ -13,6 +13,7 @@ import { attachSaved } from '../library/saved';
 import { attachTheme, detachTheme } from '../theme/state';
 import { LeftPanel } from '../panels/LeftPanel';
 import { RightPanel } from '../panels/RightPanel';
+import { startDesignMode, stopDesignMode } from '../canvas/designMode';
 import { useApp } from '../store/app';
 import { TopBar } from './TopBar';
 import { fitZoom } from './editorActions';
@@ -25,6 +26,8 @@ export function EditorScreen() {
   const previewing = useApp((s) => s.previewing);
   const device = useApp((s) => s.device);
   const zoom = useApp((s) => s.zoom);
+  const mode = useApp((s) => s.mode);
+  const design = mode === 'design' && !previewing; // Preview always shows one screen size
   const options = useMemo(() => ({ ...editorOptions(session.data), richTextEditor: { actions: textToolbar(getEditor) } }), [session]);
 
   const onEditor = (editor: Editor) => {
@@ -61,15 +64,23 @@ export function EditorScreen() {
   );
 
   const canvasArea = useRef<HTMLDivElement>(null);
-  const canvasVars = useDesktopFit(canvasArea);
+  const canvasVars = useDesktopFit(canvasArea, design);
 
-  // Keep GrapesJS in sync with the toolbar state.
+  // Design mode runs on top of the same editor. First in this list: the ones below need its result.
+  useLayoutEffect(() => {
+    const ed = getEditor();
+    if (!design || !ed || !canvasArea.current) return;
+    startDesignMode(ed, canvasArea.current);
+    return stopDesignMode;
+  }, [design]);
+
+  // Keep GrapesJS in sync with the toolbar state. Design mode has its own zoom and frame sizes.
   useEffect(() => {
-    getEditor()?.Devices.select(device);
-  }, [device]);
+    if (!design) getEditor()?.Devices.select(device);
+  }, [device, design]);
   useEffect(() => {
-    getEditor()?.Canvas.setZoom(zoom);
-  }, [zoom]);
+    if (!design) getEditor()?.Canvas.setZoom(zoom);
+  }, [zoom, design]);
   useEffect(() => {
     const ed = getEditor();
     if (!ed) return;
@@ -95,7 +106,7 @@ export function EditorScreen() {
         <WithEditor><TopBar /></WithEditor>
         <div className="editor-body">
           <WithEditor><LeftPanel /></WithEditor>
-          <div className="canvas-area" ref={canvasArea} data-device={device} style={canvasVars}>
+          <div className="canvas-area" ref={canvasArea} data-device={design ? undefined : device} style={canvasVars}>
             <Canvas />
             {previewing && (
               <button className="btn preview-exit" onClick={() => useApp.getState().setPreviewing(false)}>
@@ -115,7 +126,7 @@ export function EditorScreen() {
  * Desktop view: lay the page out at least DESKTOP_MIN_WIDTH wide and zoom out to fit, filling the canvas area.
  * A zoom the user picked is kept; only the automatic one follows the window size.
  */
-function useDesktopFit(ref: React.RefObject<HTMLDivElement | null>): React.CSSProperties {
+function useDesktopFit(ref: React.RefObject<HTMLDivElement | null>, off: boolean): React.CSSProperties {
   const device = useApp((s) => s.device);
   const zoom = useApp((s) => s.zoom);
   const [area, setArea] = useState({ width: 0, height: 0 });
@@ -133,10 +144,10 @@ function useDesktopFit(ref: React.RefObject<HTMLDivElement | null>): React.CSSPr
 
   useLayoutEffect(() => {
     const app = useApp.getState();
-    if (!area.width || app.zoom !== auto.current) return;
+    if (off || !area.width || app.zoom !== auto.current) return;
     auto.current = device === 'desktop' ? fitZoom('desktop') : 100;
     app.setZoom(auto.current);
-  }, [device, area.width]);
+  }, [device, area.width, off]);
 
   const scale = zoom / 100;
   const width = Math.max(DESKTOP_MIN_WIDTH, area.width / scale);

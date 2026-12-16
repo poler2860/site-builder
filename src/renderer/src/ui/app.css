@@ -177,6 +177,20 @@ button { cursor: pointer; }
 .canvas-area[data-device='desktop'] .gjs-cv-canvas__frames {
   width: var(--page-w); height: var(--page-h); left: var(--page-x); top: 0; transform-origin: 0 0;
 }
+/* Design mode: see canvas/designMode.ts. "clip" also stops the browser scrolling the canvas to focused text. */
+.canvas-area[data-mode='design'], .canvas-area[data-mode='design'] .gjs-cv-canvas { overflow: clip; }
+.canvas-area[data-mode='design'] .gjs-frame-wrapper {
+  width: var(--frame-w) !important; height: var(--frame-h) !important; left: var(--frame-x) !important; top: 0 !important;
+  right: auto; margin: 0; transition: none;
+}
+.canvas-area[data-mode='design'] .gjs-frame { transition: none; }
+.canvas-area[data-mode='design'] .gjs-frame-wrapper::before {
+  content: attr(data-device); position: absolute; left: 0; bottom: 100%; transform: scale(var(--unscale)); transform-origin: 0 100%;
+  padding-bottom: 6px; font-size: var(--fs-sm); text-transform: capitalize; color: var(--text-muted);
+}
+.canvas-area[data-mode='design'] .gjs-frame-wrapper[data-active]::before { color: var(--accent); font-weight: 600; }
+.canvas-area[data-pan] { cursor: grab; }
+.canvas-area[data-pan] .gjs-cv-canvas__frames, .canvas-area[data-pan] .gjs-cv-canvas__tools { pointer-events: none; }
 .canvas-hint {
   position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 5;
   padding: 7px 12px; border-radius: 999px; background: var(--bg-inverse); color: var(--text-inverse); font-size: var(--fs-sm);

@@ -5,6 +5,7 @@ import { useEditorEvents } from '../../editor/hooks';
 import { STYLE_EVENT, ownStyles, setStyles } from '../../editor/styles';
 import { DEVICES } from '../../editor/config';
 import { isSpecial } from '../../library/components';
+import { activeWindow } from '../../canvas/frames';
 import { useApp } from '../../store/app';
 import { useTheme } from '../../theme/state';
 import { Advanced } from './Advanced';
@@ -40,7 +41,7 @@ export function DesignPanel({ comp }: { comp: Component }) {
   const [, measure] = useReducer((n: number) => n + 1, 0);
 
   // The canvas width animates when the screen size changes; read the values again as it settles.
-  const view = editor.Canvas.getWindow();
+  const view = activeWindow(editor);
   useEffect(() => {
     view?.addEventListener('resize', measure);
     return () => view?.removeEventListener('resize', measure);
