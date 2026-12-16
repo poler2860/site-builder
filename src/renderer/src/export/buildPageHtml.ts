@@ -1,4 +1,5 @@
 import type { Editor, Page } from 'grapesjs';
+import { resolveLinks } from '../editor/pageLinks';
 import { fontIdsInCss } from '../editor/styles';
 import { runtimeFor } from '../library/runtime';
 import { themeCss, themeFontIds } from '../theme/css';
@@ -8,25 +9,6 @@ import type { SiteTheme } from '../theme/model';
 const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-export function slugify(s: string) {
-  return (
-    String(s || '')
-      .toLowerCase()
-      .normalize('NFKD')
-      .replace(/[̀-ͯ]/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'page'
-  );
-}
-
-export const cleanFileName = (s: string) => slugify(String(s || '').trim().replace(/\.html?$/i, '')) + '.html';
-
-export function pageFileName(editor: Editor, page: Page) {
-  const set = page.get('fileName') as string | undefined;
-  if (set) return set;
-  return editor.Pages.getAll().indexOf(page) === 0 ? 'index.html' : cleanFileName(page.getName() || page.getId());
-}
-
 /** Visible text of the page, to pick which font files (scripts) to embed. */
 function pageText(html: string) {
   return html.replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ');
@@ -35,7 +17,7 @@ function pageText(html: string) {
 /** One self-contained HTML document for a page: theme, fonts, CSS and JS inside. */
 export async function buildPageHtml(editor: Editor, page: Page, theme: SiteTheme) {
   const comp = page.getMainComponent();
-  let html = editor.getHtml({ component: comp });
+  let html = resolveLinks(editor, page, editor.getHtml({ component: comp }));
   const css = editor.getCss({ component: comp }) || '';
   const runtime = runtimeFor(html);
   const js = [editor.getJs({ component: comp }) || '', runtime.js].filter((s) => s.trim()).join('\n');

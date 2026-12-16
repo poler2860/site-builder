@@ -4,7 +4,7 @@ Desktop visual website editor (Electron) for non-coders. Pages are built from se
 and each page exports as **one self-contained HTML file** (all CSS and JS inside), ready
 to upload to Canva.
 
-Status: **milestone 5** (library). Next: pages + export (6), polish (7),
+Status: **milestone 6** (pages + export) in progress: links are done. Next: page settings, export dialog, then polish (7),
 then Windows and macOS builds.
 
 ## Library
@@ -23,6 +23,17 @@ box, or after the selected element.
 - **Shared header and footer:** select one and choose *Use this header on every page*. Edit it on any page and all
   follow; new pages get it too.
 - **My sections:** *Save to My sections* keeps a section, with its styles, inside the `.site` file for reuse.
+
+## Links
+
+Select a button, a menu item or any other link and open **Design → Link**. It can go to a page of the site, a section on
+it, another website, an email address or a phone number.
+
+- A link points to the page itself, not to its file name, so renaming a page does not break it. The exported page gets
+  the real file name (`about.html#contact`).
+- File names are made from page names, Greek ones in Latin letters, and are never used twice.
+- Preview follows links between pages. Links that leave the site only say where they go.
+- Links between pages need all exported files in one folder, under the names the app gives them.
 
 ## Design panel
 

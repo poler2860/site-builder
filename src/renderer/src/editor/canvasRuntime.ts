@@ -4,6 +4,7 @@
 import type { Component, Editor } from 'grapesjs';
 import { CANVAS_RUNTIME_JS } from '../library/runtime';
 import { useApp } from '../store/app';
+import { readLink } from './pageLinks';
 
 const docs = new Set<Document>();
 
@@ -22,10 +23,32 @@ export function attachCanvasRuntime(editor: Editor) {
     doc.addEventListener('click', (e) => {
       const editing = doc.documentElement.classList.contains('sb-editing');
       const el = e.target as Element;
-      if (el.closest?.('a[href]') || (editing && el.closest?.('summary, label'))) e.preventDefault();
+      const link = el.closest?.('a[href]');
+      if (link && !editing) follow(editor, link.getAttribute('href')!);
+      if (link || (editing && el.closest?.('summary, label'))) e.preventDefault();
     });
   });
   editor.on('component:selected', (c: Component) => editor.Canvas.getFrames().forEach((f) => reveal(c.getEl(f))));
+}
+
+/** Preview: links between pages work; links that leave the site only say where they go. */
+function follow(editor: Editor, href: string) {
+  const link = readLink(editor, href);
+  const say = useApp.getState().showToast;
+  if (link.kind === 'none') return;
+  if (link.kind !== 'page') {
+    const what = { web: 'opens', email: 'starts an email to', phone: 'calls' }[link.kind];
+    return say(`On your website this ${what} ${link.kind === 'email' ? link.address.split('?')[0] : link.address}`);
+  }
+  if (!link.page) return say('This link goes to a page that does not exist.');
+  const show = (smooth: boolean) => {
+    const doc = editor.Canvas.getDocument();
+    const target = link.section ? doc?.getElementById(link.section) : doc?.documentElement;
+    target?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+  };
+  if (link.page === editor.Pages.getSelected()) return show(true);
+  editor.once('canvas:frame:load:body', () => requestAnimationFrame(() => show(false)));
+  editor.Pages.select(link.page);
 }
 
 /** Switch all canvases between editing and Preview, and undo what was opened in Preview. */

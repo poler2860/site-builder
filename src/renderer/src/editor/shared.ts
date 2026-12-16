@@ -4,6 +4,7 @@
 
 import type { Component, Editor, Page } from 'grapesjs';
 import { flushEdits } from './flush';
+import { pinSectionLinks } from './pageLinks';
 
 const tagOf = (c: Component) => String(c.get('tagName') || '').toLowerCase();
 const isElement = (c: Component) => c.get('type') !== 'textnode';
@@ -33,9 +34,10 @@ function place(editor: Editor, main: Component, page: Page) {
 
 export function shareOnAllPages(editor: Editor, comp: Component) {
   flushEdits();
+  const here = editor.Pages.getSelected();
+  if (here) pinSectionLinks(comp, here);
   const main = editor.Components.addSymbol(comp);
   if (!main) return;
-  const here = editor.Pages.getSelected();
   for (const page of editor.Pages.getAll()) if (page !== here) place(editor, main, page);
 }
 

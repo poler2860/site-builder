@@ -3,7 +3,8 @@ import { platform } from '../platform';
 import { useApp } from '../store/app';
 import { finishTyping, flushEdits } from '../editor/flush';
 import { getTheme } from '../theme/state';
-import { buildPageHtml, pageFileName } from './buildPageHtml';
+import { buildPageHtml } from './buildPageHtml';
+import { pageFileName } from './fileNames';
 
 /** Export the page on screen as one HTML file (the full export dialog comes in milestone 6). */
 export async function exportCurrentPage() {

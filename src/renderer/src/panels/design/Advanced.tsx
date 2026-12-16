@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { parseDeclarations } from '../../editor/cssValues';
-import { anchorId, renameId } from '../../editor/styles';
+import { renameAnchor } from '../../editor/pageLinks';
+import { anchorId } from '../../editor/styles';
 import { DEVICES } from '../../editor/config';
 import { Section, useDesign } from './context';
 
@@ -29,7 +30,7 @@ export function ApplyField({ label, value, apply, multiline, placeholder, hint }
 }
 
 /** Set elsewhere in the editor, or not allowed to be typed in. */
-const HIDDEN = /^(id|class|style|src|href|srcset|data-sb-.*|data-gjs.*)$/i;
+const HIDDEN = /^(id|class|style|src|href|target|rel|srcset|data-sb-.*|data-gjs.*)$/i;
 
 export function Advanced({ page }: { page: boolean }) {
   const { editor, comp, device, snap, set } = useDesign();
@@ -47,7 +48,7 @@ export function Advanced({ page }: { page: boolean }) {
           apply={(v) => {
             const id = v.trim().replace(/^#/, '');
             if (!/^[a-z][\w-]*$/i.test(id)) return 'Use letters, numbers and dashes, starting with a letter.';
-            if (!renameId(editor, comp, id)) return 'Another element already uses this name.';
+            if (!renameAnchor(editor, comp, id)) return 'Another element already uses this name.';
           }} />
       )}
       <ApplyField label="Class name" value={comp.getClasses().join(' ')} hint="Elements with the same class share its styles."

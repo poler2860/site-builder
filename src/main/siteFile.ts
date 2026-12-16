@@ -10,7 +10,8 @@ import { unzipSync, zipSync, strFromU8, strToU8, type Zippable } from 'fflate';
 import type { ProjectData } from '../shared/ipc';
 
 export const FORMAT = 'site-builder-project';
-export const FORMAT_VERSION = 1;
+/** 2: links to pages are stored as "page:ID". Version 1 files open as they are. */
+export const FORMAT_VERSION = 2;
 
 export interface SiteFileContent {
   name: string;
