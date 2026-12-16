@@ -3,6 +3,7 @@ import { FileText, Home, Plus, Settings2, Trash2 } from 'lucide-react';
 import { useEditorEvents } from '../editor/hooks';
 import { linksTo } from '../editor/pageLinks';
 import { pageFileName } from '../export/fileNames';
+import { languageName, pageLang, translationsOf } from '../project/languages';
 import { renamePage } from '../project/pageInfo';
 import { useApp } from '../store/app';
 import { addPage } from '../ui/editorActions';
@@ -62,6 +63,9 @@ export function PagesPanel() {
                 />
               ) : (
                 <span className="tree-name">{p.getName()}</span>
+              )}
+              {translationsOf(editor, p).length > 0 && (
+                <span className="badge page-lang" title={`${languageName(pageLang(p))}. Also: ${translationsOf(editor, p).map((t) => `${t.getName()} (${languageName(pageLang(t))})`).join(', ')}`}>{pageLang(p)}</span>
               )}
               {i === 0 ? <span className="badge">Home</span> : <span className="page-file">{pageFileName(editor, p)}</span>}
               <button className="icon-btn tree-action" aria-label={`Settings of ${p.getName()}`} title="Page settings"

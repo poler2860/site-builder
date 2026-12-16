@@ -1,7 +1,7 @@
 import type { Component, Editor } from 'grapesjs';
 import { DESKTOP_MIN_WIDTH, DEVICES } from '../editor/config';
 import { getEditor } from '../editor/instance';
-import { pageLang } from '../project/pageInfo';
+import { pageLang } from '../project/languages';
 import { cleanFileName, freeFileName, pageFileName } from '../export/fileNames';
 import { addSharedTo } from '../editor/shared';
 import { ELEMENTS } from '../library/blocks';

@@ -1,7 +1,8 @@
 import type { Editor, Page } from 'grapesjs';
 import { resolveLinks } from '../editor/pageLinks';
 import { fontIdsInCss } from '../editor/styles';
-import { pageAddress, pageLang } from '../project/pageInfo';
+import { languageAddresses, pageLang } from '../project/languages';
+import { pageAddress } from '../project/pageInfo';
 import { getSiteInfo } from '../project/siteInfo';
 import { runtimeFor } from '../library/runtime';
 import { themeCss, themeFontIds } from '../theme/css';
@@ -36,6 +37,7 @@ export async function buildPageHtml(editor: Editor, page: Page, theme: SiteTheme
     `<title>${esc(title)}</title>`,
     desc ? `<meta name="description" content="${esc(desc)}">` : '',
     address ? `<link rel="canonical" href="${esc(address)}">` : '',
+    ...languageAddresses(editor, page).map((l) => `<link rel="alternate" hreflang="${esc(l.lang)}" href="${esc(l.address)}">`),
     icon ? `<link rel="icon" type="image/png" href="${esc(icon)}">` : '',
     `<style>\n${[fonts, themeCss(theme), runtime.css, css].filter(Boolean).join('\n').replace(/<\/style/gi, '<\\/style')}\n</style>`,
   ]
