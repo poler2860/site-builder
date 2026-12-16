@@ -1,0 +1,155 @@
+# Design mode: plan
+
+Status: **phase 0 in progress**. Branch: `figma-canvas`. Written 16 December 2026 against version 0.5.0.
+
+## Goal
+
+A Figma-like way to work on the same site: all screen sizes side by side on a large canvas, direct dragging and
+resizing, drawing tools and shortcuts. The result is still a responsive web page exported as one HTML file.
+
+**Done means:** the SenseLab research page can be rebuilt from its Figma design using only Design mode, without custom
+CSS, and it exports correctly at 1440, 768 and 390 px.
+
+### Not in this plan
+Pen tool and vector editing, live collaboration, comments, prototyping links, Figma import.
+
+## Principles
+
+1. **One document, two ways to edit.** Simple mode stays as it is. Design mode edits the same pages and `.site` file.
+2. **Real layout first.** Elements live in stacks and grids. Free positioning is a choice for single elements.
+3. **What you see is what you export.** No Design mode data or markup ends up in the exported page.
+4. **Simple mode never gets worse.** Its 50 tests must pass unchanged after every phase.
+
+## What was tested
+
+A throwaway page outside the project: GrapesJS 0.22.16 with the SenseLab home page in three linked frames.
+
+| Question | Result |
+|---|---|
+| Can one page show in three frames? | Yes, with the engine's `refFrame`. Each frame follows its own screen-size rules. |
+| Do edits reach all frames? | Yes: text, styles, and typing in the phone frame. Mobile-only styles stay in the phone frame. |
+| Is it fast enough? | Promising. Load 249 ms with one frame, 288 ms with three. 100 style changes across all frames: 48 ms in total. |
+| Does the export stay single? | Yes, the page content comes out once. |
+| Pan and zoom | Panning works. Zoom is far too coarse: one scroll step went from 30% to 90%. **Needs our own.** |
+| Select in any frame | Works, and the engine knows which frame was clicked. The action toolbar still showed on the desktop frame. **Needs our own overlay.** |
+| Shift+click | Selects everything in between, not one more item as in Figma. **Needs changing.** |
+| Free dragging | Follows the mouse correctly at 50% zoom in "translate" mode. "Absolute" mode was not settled: the test reused an already moved element. It also wrote a fixed width and height. **Needs our own.** |
+| Saving | The two extra frames were written to the project data. **Must be removed on save.** |
+
+Not tested yet: several pages, sites much larger than SenseLab, the app's own panels with three frames, undo across
+frames, and switching modes without losing undo. Phase 0 covers these.
+
+## Design
+
+### Screen
+- **Switch** in the top bar: *Simple | Design*. The app remembers the choice. New users start in Simple.
+- **Canvas:** Desktop 1440, Tablet 768 and Mobile 390, each with its name above it. Tablet and Mobile can be hidden.
+- **Toolbar** at the bottom: Select, Frame, Text, Image, Shape, Hand.
+- **Left and right panels** stay: Pages, Layers, Insert; Design, Site styles.
+
+### Which screen size am I changing?
+The most important rule, because Figma has no equivalent:
+- Clicking in a frame makes it the **active** one. It gets a coloured name, and the Design panel says which sizes change.
+- Style changes follow today's rule: Desktop reaches all sizes, Tablet reaches Tablet and Mobile, Mobile only Mobile.
+- Words, pictures, order, adding and deleting always apply to **all** sizes. "Hide on this size" covers the exceptions.
+
+### Moving things
+- **Inside a stack or grid:** dragging shows a line where the element will land. Letting go reorders it.
+- **Free position:** a switch on the element. It is placed relative to its box and pinned left, right or centre, and top
+  or bottom, so it behaves when the width changes. On smaller sizes it can return to the normal flow.
+- Frames drawn with the tool are stacks from the start. `Shift+A` wraps the selection in a stack.
+
+### Shortcuts
+`V` select · `H` or `Space`+drag pan · `F` frame · `T` text · `R` rectangle · `O` ellipse · `Ctrl`+scroll zoom ·
+`Shift+1` fit all · `Shift+2` fit selection · `Ctrl+D` duplicate · `Ctrl+G` group · `Shift+A` stack ·
+arrow keys move in the order, or by 1 px (10 with `Shift`) when free. None act while typing.
+
+## Technical approach
+
+| Part | Approach |
+|---|---|
+| Frames | Main frame plus two `refFrame` frames, added without an undo step and removed from saved and recovery data. |
+| Pan and zoom | Our own input handling and one shared screen-to-page conversion, driving the engine's canvas position. |
+| Overlay | One React layer above the canvas for outlines, handles, distances and guides. The engine's own is off in this mode. |
+| Active size | `device` in `store/app.ts` follows the clicked frame, so `editor/styles.ts` and the Design panel keep working. |
+| Writing styles | Always through `setStyles()`, which already gives per-size rules and one undo step per drag. |
+| New code | `src/renderer/src/canvas/` (view, overlay, tools, drag, snap). Geometry is plain functions with their own tests. |
+
+Existing code that assumes one frame and must change: `readStyles` and font loading in `editor/styles.ts`, the thumbnail in
+`project/actions.ts`, zoom and fit in `EditorScreen.tsx` and `editorActions.ts`, `reveal` in `canvasRuntime.ts`,
+computed values in the Design panel, and scrolling to an element from Layers.
+
+**File format:** phases 0 to 5 need no new format. Free positions are ordinary styles. Milestone 6 links will raise the
+format version on their own.
+
+## Phases
+
+Each phase ends with something to try, passing tests, and a decision to continue.
+
+### Phase 0: prove it in the app (small)
+Three frames inside the real app behind a hidden setting, with theme, fonts, Design panel, undo and save working.
+**Continue only if:** SenseLab pans and zooms smoothly; a change shows in all frames within 50 ms; undo takes one step; a
+saved file has no extra frames; switching modes keeps undo. If one fails, stop and choose a fallback below.
+
+### Phase 1: canvas and frames (medium)
+Mode switch, frames with names, smooth pan and zoom, fit, active frame, hide frames, switch pages.
+**Done when** a site can be viewed and edited with today's panels in all three frames.
+
+### Phase 2: select and resize (medium)
+Own overlay, Shift+click, box select, resize handles, distances with `Alt`, duplicate, arrow keys.
+**Done when** a drag is one undo step and works between 10% and 400% zoom.
+
+### Phase 3: tools and layout dragging (large)
+Frame, Text, Image and Shape tools, drop line, moving between boxes, wrap in stack, group.
+**Done when** the SenseLab research header can be made from an empty page without custom CSS.
+
+### Phase 4: free position (medium)
+Free switch, pins, snap guides, align and distribute, stacking order, return to flow on small sizes.
+**Done when** the SenseLab area card photo can be placed by hand and holds at all three sizes.
+
+### Phase 5: layers (small)
+Rename, lock, drag to reorder, show the hovered element on the canvas, hide per size.
+
+### Phase 6: components (large)
+Reusable pieces with linked copies and own words per copy, built on the symbols behind shared headers. Needs its own
+short plan first: today styles are copied to every linked element by hand.
+
+### Phase 7: release (medium)
+Full SenseLab test, help and README, old files, Linux packages. Ships as **beta** in 0.7.0.
+
+## Risks
+
+| Risk | What we do |
+|---|---|
+| The infinite canvas is marked *experimental* in GrapesJS | Version is pinned. We use little of it and keep it behind our own code. |
+| Very large pages slow down with three frames | Measured in phase 0. Fallback: only the active frame is live, the others refresh after an edit. |
+| Switching modes loses undo | Tested in phase 0. Fallback: show the mode on one editor and only change the view. |
+| People change the wrong size by accident | Active frame marking, the panel note, and "Reset" as today. |
+| Free positions break on phones | Pins, return to flow, and a warning when something leaves the page. |
+| Tall frames distort heights based on the window (`vh`) | No library section uses them. Custom CSS may; checked in phase 0. |
+| The branch drifts from `master` | Merge `master` in after every milestone 6 step. Phases 0 to 2 can merge back early, switched off. |
+
+## Order with milestone 6
+
+Milestone 6 continues on `master`; both modes need links, pages and export. Suggested order:
+
+1. Phase 0 here, to know early whether this works.
+2. Milestone 6 step 1 (links) on `master`, then merge it here.
+3. Phases 1 and 2 here, then the rest of milestone 6 (release 0.6.0).
+4. Phases 3 to 7 (release 0.7.0).
+
+## Testing
+
+- All Simple mode tests stay and run unchanged.
+- New `canvas.spec.ts`: frames, active size, zoom, drag, resize, undo, each at 50% and 100% zoom.
+- Round trip: open, edit in Design mode, save, reopen in Simple mode, export. No leftovers.
+- Speed check on SenseLab and on a page five times as long.
+
+## Decisions
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Real layout with optional free position, or free drawing everywhere? | Real layout (agreed 16 December 2026) |
+| 2 | Separate Design mode, or replace today's editor? | Separate mode (agreed 16 December 2026) |
+| 3 | Phase 0 before milestone 6 links? | Yes (agreed 16 December 2026) |
+| 4 | Components in 0.7.0, or later? | Open. Later, if phases 3 and 4 run long |
