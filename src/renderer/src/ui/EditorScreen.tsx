@@ -12,6 +12,7 @@ import { libraryComponents } from '../library/components';
 import { attachSaved } from '../library/saved';
 import { attachSiteInfo } from '../project/siteInfo';
 import { PageSettings } from './PageSettings';
+import { TranslateDialog } from './TranslateDialog';
 import { attachTheme, detachTheme } from '../theme/state';
 import { LeftPanel } from '../panels/LeftPanel';
 import { RightPanel } from '../panels/RightPanel';
@@ -113,7 +114,7 @@ export function EditorScreen() {
           </div>
           <WithEditor><RightPanel /></WithEditor>
         </div>
-        <WithEditor><PageSettings /></WithEditor>
+        <WithEditor><PageSettings /><TranslateDialog /></WithEditor>
       </div>
     </GjsEditor>
   );

@@ -4,7 +4,7 @@ Desktop visual website editor (Electron) for non-coders. Pages are built from se
 and each page exports as **one self-contained HTML file** (all CSS and JS inside), ready
 to upload to Canva.
 
-Status: **milestone 6** (pages + export) in progress: links, page settings, translation pairs and the language switch are done. Next: create a translation, export dialog, then polish (7),
+Status: **milestone 6** (pages + export) in progress: links, page settings, translations and the language switch are done. Next: export dialog, then polish (7),
 then Windows and macOS builds.
 
 ## Library

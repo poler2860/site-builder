@@ -1,6 +1,6 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import {
-  ChevronDown, Download, Eye, FileText, FolderOpen, HelpCircle, Home, Monitor, Plus, Redo2, Save, Settings2, Smartphone, Tablet, Undo2, LayoutGrid,
+  ChevronDown, Download, Eye, FileText, FolderOpen, HelpCircle, Home, Languages, Monitor, Plus, Redo2, Save, Settings2, Smartphone, Tablet, Undo2, LayoutGrid,
 } from 'lucide-react';
 import { useEditorEvents } from '../editor/hooks';
 import { pageFileName } from '../export/fileNames';
@@ -75,6 +75,7 @@ export function TopBar() {
               <Menu.Separator className="menu-sep" />
               <Menu.Item className="menu-item" onSelect={() => addPage(editor)}><Plus size={15} /> Add page</Menu.Item>
               {page && <Menu.Item className="menu-item" onSelect={() => useApp.getState().openPageSettings(page.getId())}><Settings2 size={15} /> Page settings…</Menu.Item>}
+              {page && <Menu.Item className="menu-item" onSelect={() => useApp.getState().openTranslate(page.getId())}><Languages size={15} /> Create a translation…</Menu.Item>}
             </Menu.Content>
           </Menu.Portal>
         </Menu.Root>
