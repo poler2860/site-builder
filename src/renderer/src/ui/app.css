@@ -184,6 +184,33 @@ button { cursor: pointer; }
   right: auto; margin: 0; transition: none;
 }
 .canvas-area[data-mode='design'] .gjs-frame { transition: none; }
+.canvas-area[data-mode='design'] :is(.gjs-badge, .gjs-highlighter, .gjs-offset-v, .gjs-offset-fixed-v, .gjs-resizer-c) { display: none !important; }
+.canvas-area[data-resizing] .gjs-toolbar { visibility: hidden; }
+.canvas-overlay { position: absolute; inset: 0; z-index: 3; overflow: clip; pointer-events: none; }
+.canvas-overlay div { position: absolute; }
+.canvas-overlay .ov-marks { inset: 0; }
+.ov-outline { outline: 1px solid var(--accent); }
+.ov-selected { outline-width: 2px; }
+.ov-echo { opacity: .45; }
+.ov-measured { outline: 1px dashed #e5484d; }
+.ov-name, .ov-size, .ov-number { padding: 1px 6px; border-radius: 4px; background: var(--accent); color: #fff; font-size: 11px; line-height: 16px; white-space: nowrap; }
+.ov-name { transform: translateY(-100%); border-radius: 4px 4px 0 0; }
+.ov-size { transform: translate(-50%, 8px); }
+.ov-number { transform: translate(-50%, -50%); background: #e5484d; }
+.ov-distance { background: #e5484d; }
+.ov-distance.across { min-height: 1px; }
+.ov-distance.down { min-width: 1px; }
+.ov-box { outline: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.ov-handle { pointer-events: auto; }
+.ov-handle[hidden] { display: none; }
+.ov-n, .ov-s { left: 0; right: 0; height: 9px; cursor: ns-resize; }
+.ov-e, .ov-w { top: 0; bottom: 0; width: 9px; cursor: ew-resize; }
+.ov-n { top: -5px; } .ov-s { bottom: -5px; } .ov-e { right: -5px; } .ov-w { left: -5px; }
+.ov-nw, .ov-ne, .ov-sw, .ov-se { width: 9px; height: 9px; border: 1.5px solid var(--accent); border-radius: 2px; background: #fff; }
+.ov-nw { left: -5px; top: -5px; } .ov-ne { right: -5px; top: -5px; } .ov-sw { left: -5px; bottom: -5px; } .ov-se { right: -5px; bottom: -5px; }
+.ov-nw, .ov-se { cursor: nwse-resize; } .ov-ne, .ov-sw { cursor: nesw-resize; }
+.canvas-area[data-pan] .ov-handle { pointer-events: none; }
+.capturing .canvas-overlay { display: none; }
 .frame-label {
   position: absolute; z-index: 4; left: calc(var(--cam-x) + var(--x) * var(--cam-zoom) * 1px); top: max(6px, var(--cam-y) - 30px);
   width: calc(var(--w) * var(--cam-zoom) * 1px); height: 24px; display: flex; align-items: center; container-type: inline-size;

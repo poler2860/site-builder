@@ -45,6 +45,7 @@ function writeStyles(editor: Editor, comp: Component, device: DeviceId, styles: 
 
 let burst: { editor: Editor; comp: Component; device: DeviceId; before: Styles } | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
+let dragging = false;
 
 /**
  * Change styles; an empty value removes the property.
@@ -63,14 +64,32 @@ export function setStyles(editor: Editor, comp: Component, device: DeviceId, pat
   useApp.getState().noteChange();
   clearTimeout(timer);
   if (immediate) flushStyles();
-  else timer = setTimeout(flushStyles, 450);
+  else if (!dragging) timer = setTimeout(flushStyles, 450);
   editor.trigger(STYLE_EVENT);
+}
+
+/** From here until endStyleDrag all changes are one undo step, however long the drag takes. */
+export function startStyleDrag() {
+  flushStyles();
+  dragging = true;
+}
+
+/** Finish a drag; with `cancel` the element goes back to how it was. */
+export function endStyleDrag(cancel = false) {
+  dragging = false;
+  if (cancel && burst) {
+    const { editor, comp, device, before } = burst;
+    burst = null;
+    editor.UndoManager.skip(() => writeStyles(editor, comp, device, before));
+    editor.trigger(STYLE_EVENT);
+  } else flushStyles();
 }
 
 /** Record pending style changes as one undo step (call before undo, save, export). */
 export function flushStyles() {
   clearTimeout(timer);
-  if (!burst) return;
+  // A recovery copy may be written in the middle of a drag; the styles are already in the page.
+  if (!burst || dragging) return;
   const { editor, comp, device, before } = burst;
   burst = null;
   const after = ownStyles(editor, comp, device);
@@ -78,6 +97,7 @@ export function flushStyles() {
   // Go back to the start without recording, then record the whole change once.
   editor.UndoManager.skip(() => writeStyles(editor, comp, device, before));
   writeStyles(editor, comp, device, after);
+  editor.trigger(STYLE_EVENT); // Undo is possible now
 }
 
 /** Give an element a new anchor ID and keep its styles. Returns false when the ID is taken. */

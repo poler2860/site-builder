@@ -9,6 +9,7 @@ export type MenuCommand =
   | 'export'
   | 'undo'
   | 'redo'
+  | 'duplicate'
   | 'zoom-in'
   | 'zoom-out'
   | 'zoom-fit'

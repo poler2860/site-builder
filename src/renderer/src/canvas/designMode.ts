@@ -17,7 +17,9 @@ const WINDOW_HEIGHT = 900;
 const QUIET = { avoidStore: true, noUndo: true } as object;
 
 const FRAME_CSS =
-  'html.sb-fit{overflow:hidden!important;}html.sb-design [data-gjs-type="wrapper"]{min-height:0!important;}html.sb-pan *{cursor:grab!important;}';
+  'html.sb-fit{overflow:hidden!important;}html.sb-design [data-gjs-type="wrapper"]{min-height:0!important;}html.sb-pan *{cursor:grab!important;}' +
+  // Outlines are drawn over the canvas (overlay.ts), equally thick at any zoom.
+  'html.sb-design :is(.gjs-selected,.gjs-hovered,.gjs-selected-parent){outline:none!important;}';
 
 interface Running {
   editor: Editor;
@@ -33,6 +35,10 @@ let camera: Camera = { zoom: 1, x: 0, y: 0 };
 const cameras = new WeakMap<Page, Camera>();
 
 export const isDesignRunning = () => !!running;
+export const getCamera = () => camera;
+
+/** Fired on the editor when the canvas moves, or a frame is added, changes size or loads a page. */
+export const CANVAS_EVENT = 'sb:canvas';
 
 /** The screen sizes on the canvas, left to right. */
 export const shownFrames = (hidden = useApp.getState().hiddenFrames) => FRAME_ORDER.filter((d) => !hidden.includes(d));
@@ -53,6 +59,7 @@ export function setCamera(next: Camera) {
   area.style.setProperty('--cam-x', `${camera.x}px`);
   area.style.setProperty('--cam-y', `${camera.y}px`);
   area.style.setProperty('--cam-zoom', String(camera.zoom));
+  editor.trigger(CANVAS_EVENT);
   const zoom = Math.round(camera.zoom * 100);
   if (useApp.getState().zoom !== zoom) useApp.setState({ zoom });
 }
@@ -226,6 +233,7 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
     const apply = (h: number) => {
       heights.set(f, h);
       wrapper.style.setProperty('--frame-h', `${h}px`);
+      editor.trigger(CANVAS_EVENT);
     };
     const content = () => Math.ceil(html.offsetHeight);
     html.classList.add('sb-fit'); // first: hiding the scrollbar changes the width, and so the height
@@ -300,6 +308,7 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
     }
     frames.forEach(dress);
     markActive();
+    editor.trigger(CANVAS_EVENT);
   };
 
   const activate = (f: Frame) => {

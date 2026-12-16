@@ -1,0 +1,390 @@
+// Design mode: outlines, handles, distances and box selection, drawn over the canvas instead of inside the pages.
+//
+// Everything is placed in screen pixels from the camera and the real position of the elements, so it looks the same
+// at any zoom. It is drawn again for half a second after something happens, which also follows animations.
+
+import type { Component, Editor, Frame } from 'grapesjs';
+import { isTyping } from '../editor/flush';
+import { describe } from '../editor/names';
+import { STYLE_EVENT, endStyleDrag, startStyleDrag } from '../editor/styles';
+import { useApp } from '../store/app';
+import { moveInOrder, type Arrow } from './arrange';
+import { CANVAS_EVENT, getCamera, shownFrames } from './designMode';
+import { activeFrame, frameDevice } from './frames';
+import { boxBetween, distances, encloses, frameX, overlap, type Box, type Point } from './geometry';
+import { canResize, handlesFor, measureEdges, startResize, type Handle } from './resize';
+
+const HANDLES: Handle[] = ['n', 'e', 's', 'w', 'nw', 'ne', 'sw', 'se']; // corners last: on top
+
+const docOf = (f: Frame) => f.view?.getWindow()?.document as Document | undefined;
+
+/** Where an element of a frame is on the canvas area, in screen pixels. */
+function screenBox(f: Frame, el: HTMLElement): Box {
+  const { zoom, x, y } = getCamera();
+  const r = el.getBoundingClientRect();
+  return { x: (frameX(frameDevice(f), shownFrames()) + r.left) * zoom + x, y: r.top * zoom + y, width: r.width * zoom, height: r.height * zoom };
+}
+
+/** The component an event is about; parts that cannot be selected count as their box. */
+function componentAt(target: EventTarget | null): Component | undefined {
+  for (let el = target as (Element & { __gjsv?: { model: Component } }) | null; el; el = el.parentElement) {
+    if (el.__gjsv && el.__gjsv.model.get('selectable')) return el.__gjsv.model;
+  }
+  return undefined;
+}
+
+export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElement) {
+  const em = editor.getModel();
+  const offs: (() => void)[] = [];
+  const listen = (target: EventTarget, type: string, fn: (e: never) => void, options: AddEventListenerOptions = {}) => {
+    target.addEventListener(type, fn as EventListener, options);
+    const off = () => target.removeEventListener(type, fn as EventListener, options);
+    offs.push(off);
+    return off;
+  };
+  const div = (className: string) => {
+    const el = document.createElement('div');
+    el.className = className;
+    return el;
+  };
+  const place = (el: HTMLElement, b: Box) => {
+    el.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.width}px;height:${b.height}px`;
+  };
+
+  const marks = div('ov-marks');
+  const frameOfHandles = div('ov-handles');
+  const handles = new Map(HANDLES.map((h) => {
+    const el = div(`ov-handle ov-${h}`);
+    el.dataset['handle'] = h;
+    frameOfHandles.append(el);
+    return [h, el] as const;
+  }));
+  layer.replaceChildren(marks, frameOfHandles);
+
+  let altKey = false;
+  let resizing = false;
+  let selectBox: Box | null = null;
+
+  // ---- Drawing ---------------------------------------------------------------
+
+  let used = 0;
+  /** The next element of the drawing. The ones from the last time are used again. */
+  const mark = (className: string, at: Box | Point, text = '') => {
+    const el = (marks.children[used] as HTMLElement | undefined) ?? marks.appendChild(div(''));
+    used++;
+    if (el.className !== className) el.className = className;
+    if (el.textContent !== text) el.textContent = text;
+    if ('width' in at) place(el, at);
+    else el.style.cssText = `left:${at.x}px;top:${at.y}px`;
+  };
+
+  let edgesKey = '';
+  let offered: Handle[] = [];
+  /** Which handles make sense; measured again only when the element or its size changed. */
+  const handlesOf = (comp: Component, el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    const key = [comp.cid, useApp.getState().device, r.width, r.height, r.left, el.parentElement?.clientWidth].join('|');
+    if (key !== edgesKey && !resizing) {
+      edgesKey = key;
+      offered = handlesFor(measureEdges(el, 'width'), measureEdges(el, 'height'));
+    }
+    return offered;
+  };
+
+  const drawDistances = (f: Frame, selected: Component, hovered: Component | undefined) => {
+    const other = hovered && hovered !== selected ? hovered : selected.parent();
+    const a = selected.getEl(f) as HTMLElement | undefined;
+    const b = other?.getEl(f) as HTMLElement | undefined;
+    if (!a || !b) return;
+    const [from, to] = [screenBox(f, a), screenBox(f, b)];
+    const { zoom } = getCamera();
+    mark('ov-outline ov-measured', to);
+    for (const d of distances(from, to)) {
+      mark(`ov-distance ${d.height ? 'down' : 'across'}`, d);
+      mark('ov-number', { x: d.x + d.width / 2, y: d.y + d.height / 2 }, String(Math.round((d.width + d.height) / zoom)));
+    }
+  };
+
+  const draw = () => {
+    used = 0;
+    const active = activeFrame(editor);
+    const frames = editor.Canvas.getFrames();
+    const all = editor.getSelectedAll();
+    const typing = isTyping(editor);
+    for (const f of frames) {
+      for (const c of all) {
+        const el = c.getEl(f) as HTMLElement | undefined;
+        if (!el?.isConnected) continue;
+        const box = screenBox(f, el);
+        if (box.width + box.height) mark(`ov-outline ${f === active ? 'ov-selected' : 'ov-echo'}`, box);
+      }
+    }
+    const hovered = em.get('componentHovered') as Component | undefined;
+    const under = em.getCurrentFrame()?.model as Frame | undefined;
+    if (hovered && under && !typing && !resizing && !selectBox && !all.includes(hovered) && hovered.get('type') !== 'wrapper') {
+      const el = hovered.getEl(under) as HTMLElement | undefined;
+      if (el?.isConnected) {
+        const box = screenBox(under, el);
+        mark('ov-outline ov-hovered', box);
+        mark('ov-name', { x: box.x, y: box.y }, describe(hovered).name);
+      }
+    }
+    const one = all.length === 1 ? all[0] : undefined;
+    const el = one && active && (one.getEl(active) as HTMLElement | undefined);
+    let shown: Handle[] = [];
+    if (one && el?.isConnected && one.get('type') !== 'wrapper') {
+      const box = screenBox(active!, el);
+      const { zoom } = getCamera();
+      if (altKey && !resizing) drawDistances(active!, one, under === active ? hovered : undefined);
+      else if (!typing) {
+        mark('ov-size', { x: box.x + box.width / 2, y: box.y + box.height }, `${Math.round(box.width / zoom)} × ${Math.round(box.height / zoom)}`);
+      }
+      if (!typing && canResize(one)) {
+        shown = handlesOf(one, el);
+        // Too small for eight handles: keep one.
+        if (!resizing && Math.min(box.width, box.height) < 20) shown = shown.filter((h) => (box.width >= 20 && h === 'e') || (box.height >= 20 && h === 's') || h === 'se');
+        place(frameOfHandles, box);
+      }
+    }
+    for (const [h, handle] of handles) handle.hidden = !shown.includes(h);
+    if (selectBox) {
+      const { hits, frame } = inside(selectBox);
+      for (const c of hits) mark('ov-outline ov-selected', screenBox(frame!, c.getEl(frame) as HTMLElement));
+      mark('ov-box', selectBox);
+    }
+    while (marks.children.length > used) marks.lastChild!.remove();
+  };
+
+  let until = 0;
+  let request = 0;
+  const tick = () => {
+    draw();
+    request = performance.now() < until ? requestAnimationFrame(tick) : 0;
+  };
+  const poke = () => {
+    until = performance.now() + 500;
+    request ||= requestAnimationFrame(tick);
+  };
+
+  // ---- Resizing --------------------------------------------------------------
+
+  const toArea = (e: PointerEvent): Point => {
+    const at = area.getBoundingClientRect();
+    return { x: e.clientX - at.left, y: e.clientY - at.top };
+  };
+  const toWorld = (p: Point): Point => {
+    const { zoom, x, y } = getCamera();
+    return { x: (p.x - x) / zoom, y: (p.y - y) / zoom };
+  };
+
+  listen(frameOfHandles, 'pointerdown', (e: PointerEvent) => {
+    const handle = (e.target as HTMLElement).dataset['handle'] as Handle | undefined;
+    const comp = editor.getSelected();
+    if (!handle || !comp || e.button !== 0 || area.hasAttribute('data-pan')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const grip = e.target as HTMLElement;
+    grip.setPointerCapture(e.pointerId);
+    startStyleDrag();
+    const start = toWorld(toArea(e));
+    const apply = startResize(editor, comp, useApp.getState().device, handle);
+    resizing = true;
+    area.toggleAttribute('data-resizing', true);
+    let last: PointerEvent | null = null;
+    let waiting = 0;
+    const step = () => {
+      waiting = 0;
+      if (!last) return;
+      const now = toWorld(toArea(last));
+      apply(now.x - start.x, now.y - start.y, { proportional: last.shiftKey, snapTo: 5 / getCamera().zoom });
+      last = null;
+      poke();
+    };
+    const finish = (cancel: boolean) => {
+      mine.forEach((off) => off());
+      cancelAnimationFrame(waiting);
+      if (!cancel) step(); // the last movement may not have been shown yet
+      resizing = false;
+      edgesKey = '';
+      area.toggleAttribute('data-resizing', false);
+      endStyleDrag(cancel);
+      editor.refresh(); // the engine's toolbar follows
+      poke();
+    };
+    const mine = [
+      listen(grip, 'pointermove', (m: PointerEvent) => {
+        last = m;
+        waiting ||= requestAnimationFrame(step);
+      }),
+      listen(grip, 'pointerup', () => finish(false)),
+      listen(grip, 'pointercancel', () => finish(true)),
+      listen(window, 'keydown', (k: KeyboardEvent) => {
+        if (k.key !== 'Escape') return;
+        k.stopImmediatePropagation();
+        finish(true);
+      }, { capture: true }),
+    ];
+  });
+
+  // ---- Selecting -------------------------------------------------------------
+
+  /** The outermost elements that lie completely inside a box, in the frame it covers most. */
+  function inside(box: Box): { frame?: Frame; hits: Component[] } {
+    let frame: Frame | undefined;
+    let most = 0;
+    for (const f of editor.Canvas.getFrames()) {
+      const body = docOf(f)?.documentElement;
+      const shared = body ? overlap(box, screenBox(f, body)) : 0;
+      if (shared > most) [frame, most] = [f, shared];
+    }
+    const hits: Component[] = [];
+    const look = (c: Component) => {
+      const el = c.getEl(frame) as HTMLElement | undefined;
+      if (!el?.getBoundingClientRect || c.get('type') === 'textnode') return;
+      const b = screenBox(frame!, el);
+      if (!(b.width * b.height)) return;
+      if (c.get('selectable') && encloses(box, b)) hits.push(c);
+      else if (overlap(box, b)) c.components().forEach(look);
+    };
+    if (frame) editor.getWrapper()?.components().forEach(look);
+    return { frame, hits };
+  }
+
+  /** Follow the mouse from a press; `target` gets its events, `toPoint` gives their place on the canvas area. */
+  const startBox = (e: PointerEvent, target: EventTarget, toPoint: (e: PointerEvent) => Point, done: (moved: boolean) => void) => {
+    const start = toWorld(toPoint(e));
+    const from = toPoint(e);
+    const add = e.shiftKey;
+    let moved = false;
+    const finish = (cancel: boolean) => {
+      mine.forEach((off) => off());
+      const box = selectBox;
+      selectBox = null;
+      if (moved && box && !cancel) {
+        const { frame, hits } = inside(box);
+        if (frame && hits.length) useApp.getState().setDevice(frameDevice(frame));
+        editor.select(add ? [...new Set([...editor.getSelectedAll(), ...hits])] : hits);
+      }
+      poke();
+      done(moved);
+    };
+    const mine = [
+      listen(target, 'pointermove', (m: PointerEvent) => {
+        if (!m.isTrusted) return;
+        const now = toPoint(m);
+        moved ||= Math.hypot(now.x - from.x, now.y - from.y) > 4;
+        if (!moved) return;
+        const { zoom, x, y } = getCamera();
+        selectBox = boxBetween({ x: start.x * zoom + x, y: start.y * zoom + y }, now);
+        poke();
+      }, { capture: true }),
+      listen(target, 'pointerup', (u: PointerEvent) => u.isTrusted && finish(false), { capture: true }),
+      listen(target, 'pointercancel', () => finish(true), { capture: true }),
+    ];
+  };
+
+  // Beside the pages: drag a box, or click to select nothing.
+  listen(area, 'pointerdown', (e: PointerEvent) => {
+    const el = e.target as HTMLElement;
+    // The engine repeats what happens inside a page as events of its own, with the page's coordinates.
+    if (!e.isTrusted || e.button !== 0 || area.hasAttribute('data-pan') || isTyping(editor)) return;
+    if (el !== area && !el.closest('.gjs-cv-canvas') || el.closest('button, input, .gjs-toolbar, .gjs-rte-toolbar')) return;
+    e.preventDefault();
+    area.setPointerCapture(e.pointerId); // also while the mouse is over a page
+    startBox(e, area, toArea, (moved) => !moved && !e.shiftKey && editor.select());
+  });
+
+  const docs = new Map<Document, (() => void)[]>();
+  const watchFrames = () => {
+    const now = new Map(editor.Canvas.getFrames().map((f) => [docOf(f), f] as const).filter(([d]) => d?.body) as [Document, Frame][]);
+    for (const [doc, off] of docs) {
+      if (now.has(doc)) continue;
+      off.forEach((o) => o());
+      docs.delete(doc);
+    }
+    for (const [doc, f] of now) {
+      if (docs.has(doc)) continue;
+      let dragged = false;
+      const typingIn = (t: EventTarget | null) => isTyping(editor) && !!(t as Element | null)?.closest?.('[contenteditable="true"]');
+      const toPoint = (e: PointerEvent): Point => {
+        const { zoom, x, y } = getCamera();
+        return { x: (frameX(frameDevice(f), shownFrames()) + e.clientX) * zoom + x, y: e.clientY * zoom + y };
+      };
+      const observer = new ResizeObserver(poke);
+      observer.observe(doc.body);
+      docs.set(doc, [
+        () => observer.disconnect(),
+        // Shift+drag on a page starts a box too.
+        listen(doc, 'pointerdown', (e: PointerEvent) => {
+          dragged = false;
+          if (e.shiftKey && e.button === 0 && !typingIn(e.target) && !area.hasAttribute('data-pan')) startBox(e, doc, toPoint, (moved) => (dragged = moved));
+        }, { capture: true }),
+        listen(doc, 'mousedown', (e: MouseEvent) => e.shiftKey && !typingIn(e.target) && e.preventDefault(), { capture: true }), // no text selection
+        // Shift+click adds one element, or takes it out; the engine would select everything in between.
+        listen(doc, 'click', (e: MouseEvent) => {
+          const plain = !e.shiftKey || typingIn(e.target);
+          if (plain && !dragged) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const comp = componentAt(e.target);
+          if (!dragged && comp && comp.get('type') !== 'wrapper') editor.selectToggle(comp);
+          dragged = false;
+          poke();
+        }, { capture: true }),
+        listen(doc, 'pointermove', (e: PointerEvent) => e.altKey !== altKey && setAlt(e.altKey), { capture: true }),
+        listen(doc, 'keydown', onAlt, { capture: true }),
+        listen(doc, 'keyup', onAlt, { capture: true }),
+        listen(doc, 'scroll', poke, { capture: true, passive: true }),
+        listen(doc, 'load', poke, { capture: true }), // pictures
+      ]);
+    }
+    poke();
+  };
+
+  // ---- Keys ------------------------------------------------------------------
+
+  function setAlt(on: boolean) {
+    altKey = on;
+    poke();
+  }
+  function onAlt(e: KeyboardEvent) {
+    if (e.key !== 'Alt') return;
+    if (editor.getSelected()) e.preventDefault(); // else the menu bar opens
+    setAlt(e.type === 'keydown');
+  }
+  listen(window, 'keydown', onAlt, { capture: true });
+  listen(window, 'keyup', onAlt, { capture: true });
+  listen(window, 'blur', () => setAlt(false));
+  // Keys pressed inside a page are passed on to the window by the engine.
+  listen(window, 'keydown', (e: KeyboardEvent & { _parentEvent?: KeyboardEvent }) => {
+    if (!e.key.startsWith('Arrow') || e.ctrlKey || e.metaKey || e.altKey || isTyping(editor) || !editor.getSelected()) return;
+    const focus = document.activeElement;
+    if (focus && focus !== document.body && !area.contains(focus)) return; // lists, tabs and fields use the arrows themselves
+    e.preventDefault();
+    e._parentEvent?.preventDefault(); // a page that scrolls stays where it is
+    moveInOrder(editor, e.key as Arrow);
+    poke();
+  });
+
+  // ---- On --------------------------------------------------------------------
+
+  const events = `component:toggled component:update component:add component:remove component:styleUpdate component:input rule:update undo redo rte:enable rte:disable page:select ${STYLE_EVENT}`;
+  editor.on(events, poke);
+  editor.on(CANVAS_EVENT, watchFrames);
+  em.on('change:componentHovered', poke);
+  offs.push(
+    () => editor.off(events, poke),
+    () => editor.off(CANVAS_EVENT, watchFrames),
+    () => em.off('change:componentHovered', poke),
+    useApp.subscribe((s, prev) => s.device !== prev.device && poke()),
+    () => docs.forEach((off) => off.forEach((o) => o())),
+    () => cancelAnimationFrame(request)
+  );
+  watchFrames();
+
+  return () => {
+    if (resizing) endStyleDrag();
+    offs.forEach((off) => off());
+    layer.replaceChildren();
+  };
+}

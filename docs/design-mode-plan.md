@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 and 1 done**. Next: phase 2. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0.
+Status: **phases 0 to 2 done**. Next: the rest of milestone 6, then phase 3. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0.
 
 ## Goal
 
@@ -123,6 +123,15 @@ Mode switch, frames with names, smooth pan and zoom, fit, active frame, hide fra
 ### Phase 2: select and resize (medium)
 Own overlay, Shift+click, box select, resize handles, distances with `Alt`, duplicate, arrow keys.
 **Done when** a drag is one undo step and works between 10% and 400% zoom.
+
+**Result (16 December 2026): done.** Tests: `tests/select.spec.ts`. SenseLab: a new picture every 10 ms while resizing.
+- Outlines, handles and distances are drawn over the canvas (`canvas/overlay.ts`), equally thick at any zoom.
+- The edge follows the mouse, also for centred elements. Edges that could not follow have no handle.
+- Sizes stay real layout: dragging to the full width gives *Fill*, and a box with content gets a *least* height, so
+  longer words on a phone still fit. `Shift` keeps the proportions (pictures always do at a corner), `Esc` cancels.
+- `Shift`+click adds or removes one element. A box is dragged from beside the pages, or with `Shift` on a page.
+- `Alt` shows distances, `Ctrl+D` duplicates (also in Simple mode), arrow keys move an element among its neighbours.
+- The engine's small toolbar stays until phase 3 replaces its move button.
 
 ### Phase 3: tools and layout dragging (large)
 Frame, Text, Image and Shape tools, drop line, moving between boxes, wrap in stack, group.

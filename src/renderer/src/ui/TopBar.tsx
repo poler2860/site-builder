@@ -6,6 +6,7 @@ import { useEditorEvents } from '../editor/hooks';
 import { pageFileName } from '../export/fileNames';
 import { exportCurrentPage } from '../export/exportPage';
 import { flushEdits } from '../editor/flush';
+import { STYLE_EVENT } from '../editor/styles';
 import { modKey } from '../platform';
 import { goToFrame, hideFrame, switchMode } from '../canvas/designMode';
 import { useApp, type DeviceId } from '../store/app';
@@ -21,7 +22,7 @@ const DEVICE_BUTTONS: { id: DeviceId; label: string; icon: typeof Monitor; key: 
 ];
 
 export function TopBar() {
-  const editor = useEditorEvents('page undo redo change:changesCount');
+  const editor = useEditorEvents(`page undo redo change:changesCount ${STYLE_EVENT}`);
   const { projectName, filePath, dirty, device, zoom, mode, designTrial, hiddenFrames, previewing, setZoom, setHelpOpen } = useApp();
   const design = mode === 'design' && !previewing;
   const pages = editor.Pages.getAll();

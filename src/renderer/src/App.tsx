@@ -3,6 +3,7 @@ import * as Tooltip from '@radix-ui/react-tooltip';
 import type { MenuCommand } from '@shared/ipc';
 import { getEditor } from './editor/instance';
 import { exportCurrentPage } from './export/exportPage';
+import { duplicate } from './canvas/arrange';
 import { flushEdits, isTyping as isTypingOnPage } from './editor/flush';
 import { platform } from './platform';
 import { useApp } from './store/app';
@@ -35,6 +36,7 @@ function runCommand(command: MenuCommand) {
     case 'export': exportCurrentPage(); break;
     case 'undo': flushEdits(); editor.UndoManager.undo(); break;
     case 'redo': flushEdits(); editor.UndoManager.redo(); break;
+    case 'duplicate': if (!s.previewing) duplicate(editor); break;
     case 'zoom-in': zoomStep(1); break;
     case 'zoom-out': zoomStep(-1); break;
     case 'zoom-100': s.setZoom(100); break;
@@ -102,6 +104,7 @@ export default function App() {
       if (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y') flushEdits(); // the editor's own undo key follows
       if (e.key === '=' || e.key === '+') { e.preventDefault(); runCommand('zoom-in'); }
       else if (e.key === '-') { e.preventDefault(); runCommand('zoom-out'); }
+      else if (e.key.toLowerCase() === 'd' && !e.shiftKey && editor && !isTypingOnPage(editor)) { e.preventDefault(); runCommand('duplicate'); }
       else if (e.key === '0') { e.preventDefault(); runCommand('zoom-100'); }
     };
     window.addEventListener('keydown', onKey);

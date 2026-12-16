@@ -4,7 +4,8 @@ import { elementOf } from '../../canvas/frames';
 import { useState } from 'react';
 import { Link2, Link2Off } from 'lucide-react';
 import { SIDES, boxSide, px, splitTop, type Side } from '../../editor/cssValues';
-import { flushStyles, readStyles, setStyles, type Styles, type StyleSnapshot } from '../../editor/styles';
+import { flushStyles, readStyles, setStyles } from '../../editor/styles';
+import { FLEX_ITEM, sizeState, sizeStyles, type SizeMode } from '../../editor/sizing';
 import { NumberInput, OptionalNumber, Segmented, Switch } from '../../ui/controls';
 import { GroupLabel, Section, StyleRow, useDesign } from './context';
 
@@ -141,43 +142,6 @@ function StackOnMobile() {
 }
 
 // ---- Size -------------------------------------------------------------------------
-
-type SizeMode = 'hug' | 'fill' | 'fixed';
-const FLEX_ITEM = ['flex', 'flex-grow', 'flex-shrink', 'flex-basis'];
-
-function sizeState(snap: StyleSnapshot, axis: 'width' | 'height', isMedia: boolean): SizeMode {
-  const c = snap.computed;
-  const p = snap.parent;
-  const inFlex = !!p?.display.includes('flex');
-  const along = inFlex && p!.flexDirection.startsWith(axis === 'width' ? 'row' : 'column');
-  if (along && parseFloat(c?.flexGrow ?? '0') > 0) return 'fill';
-  const written = snap.declared(axis) ?? 'auto';
-  if (written === '100%') return 'fill';
-  if (/^(fit|max|min)-content$/.test(written)) return 'hug';
-  if (written !== 'auto') return 'fixed';
-  if (axis === 'height') return snap.declared('align-self') === 'stretch' && inFlex && !along ? 'fill' : 'hug';
-  if (isMedia || along || c?.display.startsWith('inline')) return 'hug';
-  if (inFlex) return ['normal', 'stretch'].includes(p!.alignItems) ? 'fill' : 'hug';
-  return 'fill';
-}
-
-function sizeStyles(snap: StyleSnapshot, axis: 'width' | 'height', mode: SizeMode, size: number): Styles {
-  const p = snap.parent;
-  const inFlex = !!p?.display.includes('flex');
-  const along = inFlex && p!.flexDirection.startsWith(axis === 'width' ? 'row' : 'column');
-  const out: Styles = {};
-  if (along) Object.assign(out, { flex: '', 'flex-grow': mode === 'fill' ? '1' : '0', 'flex-shrink': '1', 'flex-basis': mode === 'fill' ? '0%' : 'auto' });
-  if (axis === 'height' && inFlex && !along) out['align-self'] = mode === 'fill' ? 'stretch' : '';
-  if (mode === 'fixed') {
-    out[axis] = `${size}px`;
-    // Never wider than the screen.
-    if (axis === 'width' && !snap.declared('max-width')) out['max-width'] = '100%';
-  } else if (mode === 'hug') out[axis] = axis === 'width' ? 'fit-content' : 'auto';
-  else out[axis] = along || (axis === 'height' && inFlex) ? 'auto' : '100%';
-  // Width and height do nothing on inline elements.
-  if (snap.computed?.display === 'inline') out.display = 'inline-block';
-  return out;
-}
 
 const SIZE_OPTIONS = [
   { value: 'hug' as const, label: 'Hug', title: 'As big as its content' },

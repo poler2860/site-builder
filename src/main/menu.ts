@@ -59,6 +59,7 @@ export function buildMenu({ isDev, recent, openRecent, clearRecent }: MenuOption
         pageKey('Undo', 'CmdOrCtrl+Z', 'undo'),
         pageKey('Redo', 'CmdOrCtrl+Shift+Z', 'redo'),
         { type: 'separator' },
+        pageKey('Duplicate', 'CmdOrCtrl+D', 'duplicate'),
         { role: 'cut', registerAccelerator: false },
         { role: 'copy', registerAccelerator: false },
         { role: 'paste', registerAccelerator: false },

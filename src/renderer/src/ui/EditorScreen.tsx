@@ -12,6 +12,7 @@ import { attachSaved } from '../library/saved';
 import { attachTheme, detachTheme } from '../theme/state';
 import { LeftPanel } from '../panels/LeftPanel';
 import { RightPanel } from '../panels/RightPanel';
+import { CanvasOverlay } from '../canvas/CanvasOverlay';
 import { FrameLabels } from '../canvas/FrameLabels';
 import { startDesignMode, stopDesignMode } from '../canvas/designMode';
 import { useApp } from '../store/app';
@@ -118,6 +119,7 @@ export function EditorScreen() {
           <WithEditor><LeftPanel /></WithEditor>
           <div className="canvas-area" ref={canvasArea} data-device={design ? undefined : device} style={canvasVars}>
             <Canvas />
+            {design && <CanvasOverlay />}
             {design && <FrameLabels />}
             {!previewing && <CanvasHint />}
           </div>

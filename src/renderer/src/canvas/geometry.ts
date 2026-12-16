@@ -70,6 +70,38 @@ export const zoomStop = (percent: number, direction: 1 | -1) =>
     ? ZOOM_STOPS.find((z) => z > percent) ?? ZOOM_STOPS[ZOOM_STOPS.length - 1]
     : ZOOM_STOPS.filter((z) => z < percent).pop() ?? ZOOM_STOPS[0];
 
+const right = (b: Box) => b.x + b.width;
+const bottom = (b: Box) => b.y + b.height;
+
+export const overlap = (a: Box, b: Box) =>
+  Math.max(0, Math.min(right(a), right(b)) - Math.max(a.x, b.x)) * Math.max(0, Math.min(bottom(a), bottom(b)) - Math.max(a.y, b.y));
+
+/** `inner` lies completely inside `outer`. */
+export const encloses = (outer: Box, inner: Box) =>
+  inner.x >= outer.x && inner.y >= outer.y && right(inner) <= right(outer) && bottom(inner) <= bottom(outer);
+
+export const boxBetween = (a: Point, b: Point): Box =>
+  ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) });
+
+/** A measured line: along x when `height` is 0, along y when `width` is 0. */
+export type Distance = Box;
+
+/** Distances from a to b: the gap when they are apart, else how far their edges are from each other. */
+export function distances(a: Box, b: Box): Distance[] {
+  const middle = (from: number, to: number, from2: number, to2: number) => {
+    const [low, high] = [Math.max(from, from2), Math.min(to, to2)];
+    return low <= high ? (low + high) / 2 : (from + to) / 2;
+  };
+  const spans = (a1: number, a2: number, b1: number, b2: number): [number, number][] =>
+    a2 <= b1 ? [[a2, b1]] : b2 <= a1 ? [[b2, a1]] : [[Math.min(a1, b1), Math.max(a1, b1)], [Math.min(a2, b2), Math.max(a2, b2)]];
+  const y = middle(a.y, bottom(a), b.y, bottom(b));
+  const x = middle(a.x, right(a), b.x, right(b));
+  return [
+    ...spans(a.x, right(a), b.x, right(b)).map(([from, to]) => ({ x: from, y, width: to - from, height: 0 })),
+    ...spans(a.y, bottom(a), b.y, bottom(b)).map(([from, to]) => ({ x, y: from, width: 0, height: to - from })),
+  ].filter((d) => d.width + d.height >= 0.5);
+}
+
 /** The engine scales around the middle of the canvas area; translate our camera to its coordinates. */
 export const engineCoords = (camera: Camera, area: Size): Point => ({
   x: camera.x - (area.width / 2) * (1 - camera.zoom),
