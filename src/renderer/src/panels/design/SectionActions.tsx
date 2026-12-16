@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { BookmarkPlus, Copy, Link2Off } from 'lucide-react';
 import { finishTyping, flushEdits } from '../../editor/flush';
 import { describe } from '../../editor/names';
-import { canShare, isShared, shareOnAllPages, sharedRoot, stopSharing } from '../../editor/shared';
+import { canShare, isShared, shareOnAllPages, sharedRoot, sharingPages, stopSharing } from '../../editor/shared';
+import { languageName, pageLang } from '../../project/languages';
 import { saveSection } from '../../library/saved';
 import { useApp } from '../../store/app';
 import { useDesign } from './context';
@@ -21,6 +22,9 @@ export function SectionActions() {
   if (!root && !top) return null;
 
   const kind = tag === 'footer' ? 'footer' : 'header';
+  const here = editor.Pages.getSelected();
+  // On a site in several languages a header is shared per language.
+  const inLanguage = here && sharingPages(editor, here).length < editor.Pages.getAll().length ? ` in ${languageName(pageLang(here))}` : '';
   const save = async (text: string) => {
     if (!text.trim()) return;
     await finishTyping(editor);
@@ -45,9 +49,9 @@ export function SectionActions() {
           </button>
         </>
       ) : (
-        <button type="button" className="btn full" title={`Puts this ${kind} on all pages, in place of the one they have`}
-          onClick={() => { shareOnAllPages(editor, comp); toast(`All pages now use this ${kind}. Edit it on any page.`); }}>
-          <Copy size={14} /> Use this {kind} on every page
+        <button type="button" className="btn full" title={`Puts this ${kind} on all pages${inLanguage}, in place of the one they have`}
+          onClick={() => { shareOnAllPages(editor, comp); toast(`All pages${inLanguage} now use this ${kind}. Edit it on any page.`); }}>
+          <Copy size={14} /> Use this {kind} on every page{inLanguage}
         </button>
       ))}
       {top && TAGS.has(tag) && (name === null ? (

@@ -31,6 +31,8 @@ interface AppState {
   helpOpen: boolean;
   /** ID of the page whose settings are open. */
   pageSettings: string | null;
+  /** ID of the page to create a translation of, while its dialog is open. */
+  translatePage: string | null;
   toast: { id: number; text: string } | null;
 
   openEditor(project: OpenedProject): void;
@@ -45,6 +47,7 @@ interface AppState {
   setPreviewing(on: boolean): void;
   setHelpOpen(open: boolean): void;
   openPageSettings(pageId: string | null): void;
+  openTranslate(pageId: string | null): void;
   showToast(text: string): void;
 }
 
@@ -65,6 +68,7 @@ export const useApp = create<AppState>((set) => ({
   previewing: false,
   helpOpen: false,
   pageSettings: null,
+  translatePage: null,
   toast: null,
 
   openEditor: (p) =>
@@ -79,6 +83,7 @@ export const useApp = create<AppState>((set) => ({
       zoom: 100,
       previewing: false,
       pageSettings: null,
+      translatePage: null,
     }),
   backToStart: () => set({ screen: 'start', session: null, filePath: null, dirty: false, previewing: false }),
   noteChange: () => set((s) => ({ changes: s.changes + 1, dirty: true })),
@@ -91,5 +96,6 @@ export const useApp = create<AppState>((set) => ({
   setPreviewing: (previewing) => set({ previewing }),
   setHelpOpen: (helpOpen) => set({ helpOpen }),
   openPageSettings: (pageSettings) => set({ pageSettings }),
+  openTranslate: (translatePage) => set({ translatePage }),
   showToast: (text) => set({ toast: { id: Date.now(), text } }),
 }));

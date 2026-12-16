@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FileText, Home, Plus, Settings2, Trash2 } from 'lucide-react';
+import { FileText, Home, Languages, Plus, Settings2, Trash2 } from 'lucide-react';
 import { useEditorEvents } from '../editor/hooks';
 import { linksTo } from '../editor/pageLinks';
 import { pageFileName } from '../export/fileNames';
@@ -71,6 +71,10 @@ export function PagesPanel() {
               <button className="icon-btn tree-action" aria-label={`Settings of ${p.getName()}`} title="Page settings"
                 onClick={(e) => { e.stopPropagation(); useApp.getState().openPageSettings(id); }} onDoubleClick={(e) => e.stopPropagation()}>
                 <Settings2 size={14} />
+              </button>
+              <button className="icon-btn tree-action" aria-label={`Translate ${p.getName()}`} title="Create a translation"
+                onClick={(e) => { e.stopPropagation(); useApp.getState().openTranslate(id); }} onDoubleClick={(e) => e.stopPropagation()}>
+                <Languages size={14} />
               </button>
               {pages.length > 1 && i > 0 && (
                 <button className="icon-btn tree-action" aria-label="Delete page" onClick={(e) => { e.stopPropagation(); remove(id); }}>

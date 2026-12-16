@@ -265,6 +265,7 @@ button { cursor: pointer; }
   max-height: calc(100vh - 80px); overflow: auto; background: var(--bg-panel); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
   padding: 22px 24px; animation: pop .16s ease; user-select: text;
 }
+.dialog.narrow { width: min(440px, calc(100vw - 48px)); }
 .dialog h2 { margin: 0 0 6px; font-size: 18px; }
 .dialog .sub { margin: 0 0 18px; color: var(--text-muted); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
