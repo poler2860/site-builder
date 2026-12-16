@@ -29,6 +29,8 @@ interface AppState {
   zoom: number; // percent
   previewing: boolean;
   helpOpen: boolean;
+  /** ID of the page whose settings are open. */
+  pageSettings: string | null;
   toast: { id: number; text: string } | null;
 
   openEditor(project: OpenedProject): void;
@@ -42,6 +44,7 @@ interface AppState {
   setZoom(zoom: number): void;
   setPreviewing(on: boolean): void;
   setHelpOpen(open: boolean): void;
+  openPageSettings(pageId: string | null): void;
   showToast(text: string): void;
 }
 
@@ -61,6 +64,7 @@ export const useApp = create<AppState>((set) => ({
   zoom: 100,
   previewing: false,
   helpOpen: false,
+  pageSettings: null,
   toast: null,
 
   openEditor: (p) =>
@@ -74,6 +78,7 @@ export const useApp = create<AppState>((set) => ({
       device: 'desktop',
       zoom: 100,
       previewing: false,
+      pageSettings: null,
     }),
   backToStart: () => set({ screen: 'start', session: null, filePath: null, dirty: false, previewing: false }),
   noteChange: () => set((s) => ({ changes: s.changes + 1, dirty: true })),
@@ -85,5 +90,6 @@ export const useApp = create<AppState>((set) => ({
   setZoom: (zoom) => set({ zoom: Math.max(25, Math.min(200, Math.round(zoom))) }),
   setPreviewing: (previewing) => set({ previewing }),
   setHelpOpen: (helpOpen) => set({ helpOpen }),
+  openPageSettings: (pageSettings) => set({ pageSettings }),
   showToast: (text) => set({ toast: { id: Date.now(), text } }),
 }));

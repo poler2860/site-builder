@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { FileText, Home, Plus, Trash2 } from 'lucide-react';
+import { FileText, Home, Plus, Settings2, Trash2 } from 'lucide-react';
 import { useEditorEvents } from '../editor/hooks';
-import { linksTo, pinLinks } from '../editor/pageLinks';
-import { freeFileName, pageFileName } from '../export/fileNames';
+import { linksTo } from '../editor/pageLinks';
+import { pageFileName } from '../export/fileNames';
+import { renamePage } from '../project/pageInfo';
+import { useApp } from '../store/app';
 import { addPage } from '../ui/editorActions';
 import { Tip } from '../ui/Tip';
 
@@ -14,12 +16,8 @@ export function PagesPanel() {
 
   const rename = (id: string, name: string) => {
     const page = editor.Pages.get(id);
-    const clean = name.trim();
     setEditing(null);
-    if (!page || !clean || clean === page.getName()) return;
-    const isHome = pages.indexOf(page) === 0;
-    if (!isHome) pinLinks(editor, page);
-    page.set({ name: clean, title: clean, ...(isHome ? {} : { fileName: freeFileName(editor, clean, page) }) });
+    if (page) renamePage(editor, page, name);
   };
 
   const remove = (id: string) => {
@@ -66,6 +64,10 @@ export function PagesPanel() {
                 <span className="tree-name">{p.getName()}</span>
               )}
               {i === 0 ? <span className="badge">Home</span> : <span className="page-file">{pageFileName(editor, p)}</span>}
+              <button className="icon-btn tree-action" aria-label={`Settings of ${p.getName()}`} title="Page settings"
+                onClick={(e) => { e.stopPropagation(); useApp.getState().openPageSettings(id); }} onDoubleClick={(e) => e.stopPropagation()}>
+                <Settings2 size={14} />
+              </button>
               {pages.length > 1 && i > 0 && (
                 <button className="icon-btn tree-action" aria-label="Delete page" onClick={(e) => { e.stopPropagation(); remove(id); }}>
                   <Trash2 size={14} />
@@ -74,7 +76,7 @@ export function PagesPanel() {
             </div>
           );
         })}
-        <p className="empty" style={{ padding: '14px 12px', textAlign: 'left', fontSize: 12 }}>Double-click a page to rename it. Full page settings arrive in a later build.</p>
+        <p className="empty" style={{ padding: '14px 12px', textAlign: 'left', fontSize: 12 }}>Double-click a page to rename it. Its settings hold the title, description, language and file name.</p>
       </div>
     </>
   );

@@ -10,6 +10,8 @@ import { attachTextToolbar, textToolbar } from '../editor/textToolbar';
 import { attachCanvasRuntime, setCanvasPreview } from '../editor/canvasRuntime';
 import { libraryComponents } from '../library/components';
 import { attachSaved } from '../library/saved';
+import { attachSiteInfo } from '../project/siteInfo';
+import { PageSettings } from './PageSettings';
 import { attachTheme, detachTheme } from '../theme/state';
 import { LeftPanel } from '../panels/LeftPanel';
 import { RightPanel } from '../panels/RightPanel';
@@ -36,6 +38,7 @@ export function EditorScreen() {
     attachStyles(editor);
     attachTextToolbar(editor);
     attachSaved(editor, session.data.savedSections);
+    attachSiteInfo(editor, session.data.siteInfo);
     attachCanvasRuntime(editor);
     // Changes after loading mark the project as edited.
     // The page body can be selected (to style it later) but has no move/copy/delete toolbar.
@@ -106,6 +109,7 @@ export function EditorScreen() {
           </div>
           <WithEditor><RightPanel /></WithEditor>
         </div>
+        <WithEditor><PageSettings /></WithEditor>
       </div>
     </GjsEditor>
   );

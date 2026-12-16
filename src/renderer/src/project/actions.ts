@@ -10,13 +10,14 @@ import { platform } from '../platform';
 import { useApp } from '../store/app';
 import { finishTyping, flushEdits, isTyping } from '../editor/flush';
 import { getTheme } from '../theme/state';
+import { getSiteInfo } from './siteInfo';
 
 let busy = false;
 
-/** GrapesJS data plus the site theme and the saved sections. */
+/** GrapesJS data plus the site theme, the saved sections and the site icon. */
 function fullProjectData(editor: Editor) {
   flushEdits();
-  return { ...editor.getProjectData(), siteTheme: getTheme(), savedSections: getSaved() };
+  return { ...editor.getProjectData(), siteTheme: getTheme(), savedSections: getSaved(), siteInfo: getSiteInfo() };
 }
 
 /** Run one file action at a time (no stacked dialogs). */

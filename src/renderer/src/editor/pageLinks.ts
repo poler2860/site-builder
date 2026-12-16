@@ -50,9 +50,14 @@ export function shownHref(editor: Editor, href: string, on = editor.Pages.getSel
   return link.page === on && section ? section : pageFileName(editor, link.page) + section;
 }
 
-/** Real file names in the HTML of an exported page. */
+/** Real addresses in the HTML of an exported page: the published address of a page if it has one, else its file name. */
 export const resolveLinks = (editor: Editor, page: Page, html: string) =>
-  html.replace(/(<a\b[^>]*?\shref=")(page:[^"]*)"/gi, (_m, start: string, href: string) => `${start}${shownHref(editor, href, page)}"`);
+  html.replace(/(<a\b[^>]*?\shref=")(page:[^"]*|[\w-]+\.html(?:#[^"]*)?)"/gi, (_m, start: string, href: string) => {
+    const link = readLink(editor, href, page);
+    const address = link.kind === 'page' && link.page ? String(link.page.get('address') ?? '') : '';
+    if (!address || link.kind !== 'page' || (link.page === page && link.section)) return `${start}${shownHref(editor, href, page)}"`;
+    return `${start}${address.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}${link.section ? `#${link.section}` : ''}"`;
+  });
 
 // ---- Links and sections in the project -----------------------------------------
 
