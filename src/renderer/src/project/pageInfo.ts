@@ -2,6 +2,7 @@
 
 import type { Editor, Page } from 'grapesjs';
 import { pinLinks } from '../editor/pageLinks';
+import { pageLang, setTranslationOf, translationProblem, translationsOf } from './languages';
 import { cleanFileName, freeFileName, pageFileName } from '../export/fileNames';
 
 export interface PageInfo {
@@ -10,24 +11,16 @@ export interface PageInfo {
   title: string;
   description: string;
   lang: string;
+  /** ID of a page that is the same page in another language, or empty. */
+  translationOf: string;
   /** The home page is always index.html. */
   fileName: string;
   /** Where the page is on the internet, when the host does not keep the file name. */
   address: string;
 }
 
-export const LANGUAGES = ['en', 'el', 'bg', 'de', 'es', 'fr', 'it', 'nl', 'pl', 'pt', 'ro', 'sq', 'sr', 'sv', 'tr', 'uk', 'ar', 'zh'];
-export const languageName = (code: string) => {
-  try {
-    return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code;
-  } catch {
-    return code;
-  }
-};
-
 const text = (page: Page, key: string) => String(page.get(key) ?? '');
 export const isHomePage = (editor: Editor, page: Page) => editor.Pages.getAll().indexOf(page) === 0;
-export const pageLang = (page: Page) => text(page, 'lang') || 'en';
 export const pageAddress = (page: Page) => text(page, 'address');
 
 export const pageInfo = (editor: Editor, page: Page): PageInfo => ({
@@ -35,6 +28,7 @@ export const pageInfo = (editor: Editor, page: Page): PageInfo => ({
   title: text(page, 'title') === page.getName() ? '' : text(page, 'title'),
   description: text(page, 'description'),
   lang: pageLang(page),
+  translationOf: translationsOf(editor, page)[0]?.getId() ?? '',
   fileName: pageFileName(editor, page),
   address: pageAddress(page),
 });
@@ -62,6 +56,8 @@ export function checkPageInfo(editor: Editor, page: Page, info: PageInfo): PageE
     if (!info.fileName.trim()) errors.fileName = 'Give the file a name.';
     else if (other) errors.fileName = `The page “${other.getName()}” already uses ${file}.`;
   }
+  const other = info.translationOf ? editor.Pages.get(info.translationOf) : undefined;
+  if (other) errors.translationOf = translationProblem(editor, page, info.lang, other);
   const address = cleanAddress(info.address);
   if (address === null) errors.address = 'Use a full web address, like https://example.com/about';
   else if (address && editor.Pages.getAll().some((p) => p !== page && pageAddress(p) === address)) errors.address = 'Another page already has this address.';
@@ -83,6 +79,7 @@ export function savePageInfo(editor: Editor, page: Page, info: PageInfo) {
   // Undo can only put back values that were there before, so missing ones are filled in first.
   page.set({ title: name, description: '', lang: pageLang(page), address: '', fileName: pageFileName(editor, page), ...page.attributes }, { silent: true });
   page.set(next);
+  setTranslationOf(editor, page, editor.Pages.get(info.translationOf) ?? undefined);
 }
 
 /** Rename from the Pages list. The file name follows, and so does the title unless it was written by hand. */

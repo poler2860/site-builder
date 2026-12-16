@@ -5,7 +5,8 @@ import type { Page } from 'grapesjs';
 import { useEditorEvents } from '../editor/hooks';
 import { flushEdits } from '../editor/flush';
 import { cleanFileName } from '../export/fileNames';
-import { LANGUAGES, checkPageInfo, cleanAddress, isHomePage, languageName, pageInfo, savePageInfo, type PageErrors, type PageInfo } from '../project/pageInfo';
+import { LANGUAGES, languageName, pageLang } from '../project/languages';
+import { checkPageInfo, cleanAddress, isHomePage, pageInfo, savePageInfo, type PageErrors, type PageInfo } from '../project/pageInfo';
 import { getSiteInfo, iconFromFile, setSiteIcon } from '../project/siteInfo';
 import { useApp } from '../store/app';
 
@@ -52,7 +53,8 @@ function Form({ page, close }: { page: Page; close(): void }) {
 
   const set = (key: keyof PageInfo) => (e: { target: { value: string } }) => {
     setInfo({ ...info, [key]: e.target.value });
-    setErrors({ ...errors, [key]: undefined });
+    // A language problem shows at the translation, and either of the two can solve it.
+    setErrors({ ...errors, [key]: undefined, ...(key === 'lang' ? { translationOf: undefined } : {}) });
   };
   const save = () => {
     const found = checkPageInfo(editor, page, info);
@@ -76,6 +78,7 @@ function Form({ page, close }: { page: Page; close(): void }) {
   const title = info.title.trim() || info.name.trim() || 'Page';
   const fileName = home ? 'index.html' : cleanFileName(info.fileName);
   const description = info.description.trim();
+  const others = editor.Pages.getAll().filter((p) => p !== page);
   const languages = LANGUAGES.includes(info.lang) ? LANGUAGES : [info.lang, ...LANGUAGES];
 
   return (
@@ -109,6 +112,16 @@ function Form({ page, close }: { page: Page; close(): void }) {
             {(p) => <input {...p} value={info.fileName} onChange={set('fileName')} disabled={home} spellCheck={false} />}
           </Field>
         </div>
+        {others.length > 0 && (
+          <Field label="Translation of" hint="The same page in another language, if there is one." error={errors.translationOf}>
+            {(p) => (
+              <select {...p} className="select" value={info.translationOf} onChange={set('translationOf')}>
+                <option value="">No other page</option>
+                {others.map((o) => <option key={o.getId()} value={o.getId()}>{`${o.getName()} (${languageName(pageLang(o))})`}</option>)}
+              </select>
+            )}
+          </Field>
+        )}
         <Field label="Published address (optional)" error={errors.address} hint="Only if your host gives the page another address. Links to this page then use it instead of the file name.">
           {(p) => <input {...p} value={info.address} placeholder="https://…" onChange={set('address')} spellCheck={false} />}
         </Field>
