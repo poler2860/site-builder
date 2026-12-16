@@ -1,0 +1,31 @@
+# Dependabot: pull requests for outdated packages. Security fixes are switched on in the repository settings.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    # New versions wait two weeks, so broken or hijacked releases are usually found first.
+    # Security fixes do not wait.
+    cooldown:
+      default-days: 14
+    # Not grouped, so they are looked at one by one: grapesjs (the app uses inner parts of it)
+    # and electron (shell.nix must get the same version).
+    groups:
+      fonts:
+        patterns: ['@fontsource-variable/*']
+      react:
+        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
+      small-updates:
+        patterns: ['*']
+        exclude-patterns: ['grapesjs', '@grapesjs/*', 'electron']
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14
