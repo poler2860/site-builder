@@ -142,3 +142,10 @@ Security: `contextIsolation`, `sandbox`, no `nodeIntegration`, CSP in `src/rende
 navigation and new windows blocked, external links open in the default browser.
 
 Dependency versions are pinned exactly. New versions should be at least two weeks old.
+
+## Security checks on GitHub
+
+- **Dependabot** (`.github/dependabot.yml`) opens pull requests for outdated packages every Monday. New versions wait two
+  weeks; security fixes do not. With an Electron update, change `shell.nix` too.
+- **CodeQL** (`.github/workflows/codeql.yml`) scans our own code on every push and once a week. Results are in the
+  repository's *Security* tab. Do not also switch on CodeQL's "default setup" in the settings: the two exclude each other.
