@@ -81,6 +81,9 @@ app.on('open-file', (e, path) => {
   routeOpenFile(path);
 });
 
+/** The map in Preview: see mapHtml in library/components.ts. */
+const isMapUrl = (url: string) => url.startsWith('https://www.google.com/maps');
+
 function isAppUrl(url: string) {
   return devUrl ? url.startsWith(devUrl) : url.startsWith('file://');
 }
@@ -167,7 +170,9 @@ function createWindow() {
   });
   win.webContents.on('will-frame-navigate', (e) => {
     // The canvas iframe must stay on about:blank (GrapesJS writes into it).
-    if (!e.isMainFrame && !e.url.startsWith('about:')) e.preventDefault();
+    // Inside it, Preview shows maps; nothing else may load.
+    const inCanvas = !!e.frame?.parent?.parent;
+    if (!e.isMainFrame && !e.url.startsWith('about:') && !(inCanvas && isMapUrl(e.url))) e.preventDefault();
   });
   // A reload of the editor page: wait until it asks for files again. (The canvas iframe also
   // loads, so only the main frame counts.)

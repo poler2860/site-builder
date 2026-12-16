@@ -17,8 +17,9 @@ box, or after the selected element.
 - **Interactive parts** (mobile menu, tabs, questions, slideshow, gallery that opens large) work in Preview and in
   the exported page. A page gets only the script and styles of the parts it uses.
 - **Icons:** 231 drawings, 224 from [Lucide](https://lucide.dev) (ISC licence) and 7 social networks. Placed as inline SVG in the theme colour.
-- **Video, map and embed code** are placeholders in the editor, so nothing from the internet runs there. The exported
-  page loads them from YouTube, Vimeo, Google Maps or the pasted code's source.
+- **Video, map and embed code** are placeholders in the editor, so nothing from the internet runs while editing. Preview
+  loads the map from Google Maps. The exported page loads them all: from YouTube, Vimeo, Google Maps or the pasted
+  code's source.
 - **Forms** need a destination: an email address (opens the visitor's email app) or the address of a form service.
 - **Shared header and footer:** select one and choose *Use this header on every page*. Edit it on any page and all
   follow; new pages get it too.

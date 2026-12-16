@@ -7,7 +7,7 @@ import { setCurrentEditor, getEditor } from '../editor/instance';
 import { attachStyles, detachStyles } from '../editor/styles';
 import { attachTextToolbar, textToolbar } from '../editor/textToolbar';
 import { attachCanvasRuntime, setCanvasPreview } from '../editor/canvasRuntime';
-import { libraryComponents } from '../library/components';
+import { PREVIEW_EVENT, libraryComponents } from '../library/components';
 import { attachSaved } from '../library/saved';
 import { attachTheme, detachTheme } from '../theme/state';
 import { LeftPanel } from '../panels/LeftPanel';
@@ -20,6 +20,9 @@ import { fitZoom } from './editorActions';
 import { modKey } from '../platform';
 
 const PLUGINS = [parserPostCSS, libraryComponents];
+
+/** The engine's select tool. */
+const SELECT_COMMAND = 'select-comp';
 
 export function EditorScreen() {
   const session = useApp((s) => s.session)!;
@@ -86,11 +89,16 @@ export function EditorScreen() {
   useEffect(() => {
     const ed = getEditor();
     if (!ed) return;
+    const config = ed.getConfig() as { defaultCommand?: string };
     setCanvasPreview(previewing);
+    ed.trigger(PREVIEW_EVENT);
     if (previewing) {
       ed.select();
       ed.runCommand('core:preview');
+      // After every zoom or screen size change the engine starts its select tool again, also in Preview.
+      config.defaultCommand = '';
     } else if (ed.Commands.isActive('core:preview')) {
+      config.defaultCommand = SELECT_COMMAND;
       ed.stopCommand('core:preview');
     }
   }, [previewing]);
