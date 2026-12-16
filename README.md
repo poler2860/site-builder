@@ -4,13 +4,13 @@ Desktop visual website editor (Electron) for non-coders. Pages are built from se
 and each page exports as **one self-contained HTML file** (all CSS and JS inside), ready
 to upload to Canva.
 
-Status: **milestone 6** (pages + export) in progress: links, page settings and translation pairs are done. Next: language switch, export dialog, then polish (7),
+Status: **milestone 6** (pages + export) in progress: links, page settings, translation pairs and the language switch are done. Next: create a translation, export dialog, then polish (7),
 then Windows and macOS builds.
 
 ## Library
 
 The **Insert** tab has 26 ready-made sections (headers, heroes, features, pictures, people, prices, questions,
-contact, footers) shown as small live previews in the site's own theme, and 18 single elements such as icon,
+contact, footers) shown as small live previews in the site's own theme, and 19 single elements such as icon,
 video, card, form, map and embed code. Click to add, or drag onto the page. An element goes into the selected
 box, or after the selected element.
 

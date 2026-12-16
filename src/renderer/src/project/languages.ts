@@ -63,3 +63,13 @@ export function languageAddresses(editor: Editor, page: Page): { lang: string; a
     .filter((p) => p.address);
   return list.length > 1 ? list : [];
 }
+
+/**
+ * Where a switch to a language goes from a page: the page itself if it is in that language, else its translation,
+ * else the home page in that language. Undefined when no page is in that language.
+ */
+export function pageInLanguage(editor: Editor, from: Page | undefined, lang: string): Page | undefined {
+  const pages = editor.Pages.getAll();
+  const version = (p: Page | undefined) => p && [p, ...translationsOf(editor, p)].find((t) => pageLang(t) === lang);
+  return version(from) ?? version(pages[0]) ?? pages.find((p) => pageLang(p) === lang);
+}

@@ -52,7 +52,9 @@ function openLinkForm(editor: Editor, rte: Rte) {
   input.placeholder = 'Web address, email or page';
   input.setAttribute('aria-label', 'Link address');
   input.setAttribute('list', 'sb-link-targets');
-  input.value = shownHref(editor, link?.getAttribute('href') ?? '');
+  const stored = link?.getAttribute('href') ?? '';
+  const shown = shownHref(editor, stored);
+  input.value = shown;
   const targets = document.createElement('datalist');
   targets.id = 'sb-link-targets';
   for (const page of editor.Pages.getAll()) targets.append(new Option(page.getName(), pageFileName(editor, page)));
@@ -93,7 +95,8 @@ function openLinkForm(editor: Editor, rte: Rte) {
   }
   form.onsubmit = (e) => {
     e.preventDefault();
-    const href = typedHref(editor, input.value);
+    // Not changed: keep what is stored, as "lang:el" shows as the file name it goes to from this page.
+    const href = stored && input.value === shown ? stored : typedHref(editor, input.value);
     if (!href) {
       input.setAttribute('aria-invalid', 'true');
       return useApp.getState().showToast('Type an address like example.com or name@example.com.');

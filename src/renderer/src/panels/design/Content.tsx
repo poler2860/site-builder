@@ -4,7 +4,8 @@ import { useState } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import type { Component } from 'grapesjs';
 import { cleanLink } from '../../editor/links';
-import { anchorOf, pageHref, readLink, sectionsOf, type Link } from '../../editor/pageLinks';
+import { LANGUAGES, languageName, pageLang, translationsOf } from '../../project/languages';
+import { anchorOf, languageHref, pageHref, readLink, sectionsOf, type Link } from '../../editor/pageLinks';
 import { CONTROLS } from '../../library/blocks';
 import { MAP_ATTR, VIDEO_ATTR, parseVideo } from '../../library/components';
 import { ICONS, ICON_GROUPS } from '../../library/iconData';
@@ -28,7 +29,7 @@ export function Content() {
 
 // ---- Link --------------------------------------------------------------------------
 
-const LINK_KINDS: Record<Link['kind'], string> = { none: 'Nothing', page: 'A page of this site', web: 'Another website', email: 'An email address', phone: 'A phone number' };
+const LINK_KINDS: Record<Link['kind'], string> = { none: 'Nothing', page: 'A page of this site', language: 'This page in a language', web: 'Another website', email: 'An email address', phone: 'A phone number' };
 const TYPED = {
   web: { label: 'Web address', placeholder: 'example.com', error: 'Type an address like example.com.' },
   email: { label: 'Email address', placeholder: 'name@example.com', error: 'Type an address like name@example.com.' },
@@ -45,6 +46,10 @@ function LinkContent({ link: comp }: { link: Component }) {
   const [picked, setPicked] = useState<{ kind: Link['kind']; href: string } | null>(null);
   const kind = picked?.href === href ? picked.kind : link.kind;
   const pages = editor.Pages.getAll();
+  const here = editor.Pages.getSelected() ?? undefined;
+  const ownLang = here ? pageLang(here) : 'en';
+  // The languages of this site first.
+  const languages = [...new Set([...pages.map(pageLang), ...(link.kind === 'language' ? [link.lang] : []), 'el', 'en', ...LANGUAGES])];
   const go = (to: string) => {
     const { target, rel, ...rest } = comp.getAttributes({ noClass: true, noStyle: true }) as Record<string, string>;
     // An email or phone link has no tab to open.
@@ -54,6 +59,7 @@ function LinkContent({ link: comp }: { link: Component }) {
     if (next === link.kind) return setPicked(null);
     if (next === 'none') return void comp.removeAttributes(['href', 'target', 'rel']);
     if (next === 'page') return go(pageHref(pages[0]));
+    if (next === 'language') return go(languageHref(languages.find((l) => l !== ownLang)!));
     setPicked({ kind: next, href: text(attrsOf(comp).href) }); // read now: the panel may be a moment behind
   };
   const page = link.kind === 'page' ? link.page : undefined;
@@ -84,6 +90,19 @@ function LinkContent({ link: comp }: { link: Component }) {
             {sections.map((s, i) => <option key={i} value={i}>{s.label}</option>)}
           </select>
         </Row>
+      )}
+      {link.kind === 'language' && kind === 'language' && (
+        <>
+          <Row label="Language">
+            <select className="select wide" aria-label="Linked language" value={link.lang} onChange={(e) => go(languageHref(e.target.value))}>
+              {languages.map((l) => <option key={l} value={l}>{languageName(l)}</option>)}
+            </select>
+          </Row>
+          {!link.page ? <p className="field-error">No page is in {languageName(link.lang)} yet. A page’s language is in its page settings.</p>
+            : <p className="panel-note tight">{link.page === here ? `This page is in ${languageName(link.lang)}.`
+              : here && translationsOf(editor, here).includes(link.page) ? `From here it goes to “${link.page.getName()}”.`
+              : `This page has no version in ${languageName(link.lang)}, so it goes to “${link.page.getName()}”.`}</p>}
+        </>
       )}
       {kind === 'page' && !page && <p className="field-error">The page this link went to does not exist.</p>}
       {kind === 'page' && page && section && at < 0 && <p className="field-error">There is no section named “{section}” on this page.</p>}

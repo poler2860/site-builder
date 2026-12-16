@@ -76,11 +76,15 @@ export function EditorScreen() {
   useEffect(() => {
     const ed = getEditor();
     if (!ed) return;
+    const config = ed.getConfig() as { defaultCommand?: string };
     setCanvasPreview(previewing);
     if (previewing) {
       ed.select();
       ed.runCommand('core:preview');
+      // After every zoom, screen size or page change the engine starts its select tool again, also in Preview.
+      config.defaultCommand = '';
     } else if (ed.Commands.isActive('core:preview')) {
+      config.defaultCommand = 'select-comp';
       ed.stopCommand('core:preview');
     }
   }, [previewing]);

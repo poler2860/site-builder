@@ -1,21 +1,28 @@
 // Links. A link to a page is stored as "page:ID" or "page:ID#section", so it keeps working when the page is
-// renamed; the export writes the real file name. Plain "about.html" links (library, older projects) work too.
+// renamed; the export writes the real file name. "lang:el" is the page it is on, in another language.
+// Plain "about.html" links (library, older projects) work too.
 
 import type { Component, Editor, Page } from 'grapesjs';
 import { pageFileName, slugify } from '../export/fileNames';
+import { pageInLanguage } from '../project/languages';
 import { cleanLink } from './links';
 import { describe } from './names';
 import { anchorId, renameId } from './styles';
 
+const LANG_REF = /^lang:([a-z]{2,3}(?:-[a-z0-9]+)*)$/i;
 const PAGE_REF = /^page:([^#]+)(?:#(.*))?$/;
 
 export type Link =
   | { kind: 'none' }
   /** `page` is missing when it was deleted. `section` is empty for the top of the page. */
   | { kind: 'page'; page?: Page; section: string }
+  /** `page` is missing when no page is in that language. */
+  | { kind: 'language'; lang: string; page?: Page }
   | { kind: 'web' | 'email' | 'phone'; address: string };
 
 export const pageHref = (page: Page, section = '') => `page:${page.getId()}${section ? `#${section}` : ''}`;
+
+export const languageHref = (lang: string) => `lang:${lang}`;
 
 /** What an address means on a page (by default the one on screen). */
 export function readLink(editor: Editor, href: unknown, on = editor.Pages.getSelected()): Link {
@@ -24,6 +31,8 @@ export function readLink(editor: Editor, href: unknown, on = editor.Pages.getSel
   if (v.startsWith('#')) return { kind: 'page', page: on, section: v.slice(1) };
   const ref = PAGE_REF.exec(v);
   if (ref) return { kind: 'page', page: editor.Pages.get(ref[1]) ?? undefined, section: ref[2] ?? '' };
+  const lang = LANG_REF.exec(v)?.[1].toLowerCase();
+  if (lang) return { kind: 'language', lang, page: pageInLanguage(editor, on ?? undefined, lang) };
   const file = /^([\w-]+\.html)(?:#(.*))?$/i.exec(v);
   if (file) return { kind: 'page', page: editor.Pages.getAll().find((p) => pageFileName(editor, p) === file[1].toLowerCase()), section: file[2] ?? '' };
   if (/^mailto:/i.test(v)) return { kind: 'email', address: v.slice(7) };
@@ -43,8 +52,9 @@ export function typedHref(editor: Editor, input: string): string | null {
 
 /** Stored address → text to show in an address box, and what the exported page gets. */
 export function shownHref(editor: Editor, href: string, on = editor.Pages.getSelected()): string {
-  if (!PAGE_REF.test(href)) return href;
+  if (!PAGE_REF.test(href) && !LANG_REF.test(href)) return href;
   const link = readLink(editor, href, on);
+  if (link.kind === 'language') return link.page ? pageFileName(editor, link.page) : '#';
   if (link.kind !== 'page' || !link.page) return '#'; // the page was deleted
   const section = link.section ? `#${link.section}` : '';
   return link.page === on && section ? section : pageFileName(editor, link.page) + section;
@@ -52,11 +62,15 @@ export function shownHref(editor: Editor, href: string, on = editor.Pages.getSel
 
 /** Real addresses in the HTML of an exported page: the published address of a page if it has one, else its file name. */
 export const resolveLinks = (editor: Editor, page: Page, html: string) =>
-  html.replace(/(<a\b[^>]*?\shref=")(page:[^"]*|[\w-]+\.html(?:#[^"]*)?)"/gi, (_m, start: string, href: string) => {
+  html.replace(/(<a\b[^>]*?\shref=")(page:[^"]*|lang:[^"]*|[\w-]+\.html(?:#[^"]*)?)"/gi, (_m, start: string, href: string) => {
     const link = readLink(editor, href, page);
-    const address = link.kind === 'page' && link.page ? String(link.page.get('address') ?? '') : '';
-    if (!address || link.kind !== 'page' || (link.page === page && link.section)) return `${start}${shownHref(editor, href, page)}"`;
-    return `${start}${address.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}${link.section ? `#${link.section}` : ''}"`;
+    const found = (link.kind === 'page' || link.kind === 'language') && link.page;
+    const section = link.kind === 'page' ? link.section : '';
+    const address = found ? String(found.get('address') ?? '') : '';
+    // For screen readers and search engines, and to mark the language the visitor is reading.
+    const lang = link.kind === 'language' ? ` hreflang="${link.lang}"${found === page ? ' aria-current="true"' : ''}` : '';
+    if (!address || (found === page && section)) return `${start}${shownHref(editor, href, page)}"${lang}`;
+    return `${start}${address.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}${section ? `#${section}` : ''}"${lang}`;
   });
 
 // ---- Links and sections in the project -----------------------------------------
