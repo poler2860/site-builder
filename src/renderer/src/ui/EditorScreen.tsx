@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import grapesjs, { type Editor } from 'grapesjs';
 import GjsEditor, { Canvas, WithEditor } from '@grapesjs/react';
-import { X } from 'lucide-react';
 import parserPostCSS from 'grapesjs-parser-postcss';
 import { DESKTOP_MIN_WIDTH, editorOptions } from '../editor/config';
 import { setCurrentEditor, getEditor } from '../editor/instance';
@@ -13,6 +12,7 @@ import { attachSaved } from '../library/saved';
 import { attachTheme, detachTheme } from '../theme/state';
 import { LeftPanel } from '../panels/LeftPanel';
 import { RightPanel } from '../panels/RightPanel';
+import { FrameLabels } from '../canvas/FrameLabels';
 import { startDesignMode, stopDesignMode } from '../canvas/designMode';
 import { useApp } from '../store/app';
 import { TopBar } from './TopBar';
@@ -27,7 +27,8 @@ export function EditorScreen() {
   const device = useApp((s) => s.device);
   const zoom = useApp((s) => s.zoom);
   const mode = useApp((s) => s.mode);
-  const design = mode === 'design' && !previewing; // Preview always shows one screen size
+  const [loaded, setLoaded] = useState(false);
+  const design = mode === 'design' && !previewing && loaded; // Preview always shows one screen size
   const options = useMemo(() => ({ ...editorOptions(session.data), richTextEditor: { actions: textToolbar(getEditor) } }), [session]);
 
   const onEditor = (editor: Editor) => {
@@ -45,6 +46,7 @@ export function EditorScreen() {
     const lockWrapper = () => editor.getWrapper()?.set({ toolbar: [], removable: false, copyable: false, draggable: false });
     editor.on('load', () => {
       lockWrapper();
+      setLoaded(true);
       editor.Canvas.setZoom(useApp.getState().zoom); // may have been set before the canvas existed
       editor.on('page:select', lockWrapper);
       editor.on('update', () => useApp.getState().noteChange());
@@ -108,11 +110,7 @@ export function EditorScreen() {
           <WithEditor><LeftPanel /></WithEditor>
           <div className="canvas-area" ref={canvasArea} data-device={design ? undefined : device} style={canvasVars}>
             <Canvas />
-            {previewing && (
-              <button className="btn preview-exit" onClick={() => useApp.getState().setPreviewing(false)}>
-                <X size={15} /> Exit preview <span className="kbd">Esc</span>
-              </button>
-            )}
+            {design && <FrameLabels />}
             {!previewing && <CanvasHint />}
           </div>
           <WithEditor><RightPanel /></WithEditor>

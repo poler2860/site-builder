@@ -1,6 +1,6 @@
 import { useEffect, useReducer } from 'react';
 import type { Component } from 'grapesjs';
-import { Smartphone, Tablet } from 'lucide-react';
+import { Monitor, Smartphone, Tablet } from 'lucide-react';
 import { useEditorEvents } from '../../editor/hooks';
 import { STYLE_EVENT, ownStyles, setStyles } from '../../editor/styles';
 import { DEVICES } from '../../editor/config';
@@ -37,6 +37,7 @@ function kindOf(comp: Component): Kind {
 export function DesignPanel({ comp }: { comp: Component }) {
   const editor = useEditorEvents(`page component:update component:styleUpdate rule:update undo redo device:select canvas:frame:load ${STYLE_EVENT}`);
   const device = useApp((s) => s.device);
+  const mode = useApp((s) => s.mode);
   useTheme((s) => s.theme); // computed values change with the theme
   const [, measure] = useReducer((n: number) => n + 1, 0);
 
@@ -55,7 +56,9 @@ export function DesignPanel({ comp }: { comp: Component }) {
   const kind = kindOf(comp);
   return (
     <DesignProvider editor={editor} comp={comp} device={device}>
-      {device !== 'desktop' && <DeviceNote comp={comp} />}
+      {device !== 'desktop' ? <DeviceNote comp={comp} /> : mode === 'design' && (
+        <div className="device-note"><Monitor size={15} /><span>Changes here show on all screen sizes, unless a smaller one has its own.</span></div>
+      )}
       <div className="design-panel" key={comp.cid}>
         <SectionActions />
         <Content />

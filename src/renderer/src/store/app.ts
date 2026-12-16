@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import type { OpenedProject, ProjectData } from '@shared/ipc';
+import { MAX_ZOOM, MIN_ZOOM } from '../canvas/geometry';
+import { readViewPrefs, saveViewPrefs } from './viewPrefs';
 
 export type Screen = 'start' | 'editor';
 export type LeftTab = 'pages' | 'layers' | 'insert';
@@ -30,6 +32,8 @@ interface AppState {
   mode: EditorMode;
   /** The switch to Design mode is shown. */
   designTrial: boolean;
+  /** Screen sizes not shown in Design mode. */
+  hiddenFrames: DeviceId[];
   device: DeviceId;
   zoom: number; // percent
   previewing: boolean;
@@ -44,6 +48,8 @@ interface AppState {
   setInsertTab(tab: InsertTab): void;
   setRightTab(tab: RightTab): void;
   setMode(mode: EditorMode): void;
+  allowDesignMode(on: boolean): void;
+  showFrame(device: DeviceId, on: boolean): void;
   setDevice(device: DeviceId): void;
   setZoom(zoom: number): void;
   setPreviewing(on: boolean): void;
@@ -65,6 +71,7 @@ export const useApp = create<AppState>((set) => ({
   rightTab: 'design',
   mode: 'simple',
   designTrial: false,
+  hiddenFrames: readViewPrefs().hiddenFrames,
   device: 'desktop',
   zoom: 100,
   previewing: false,
@@ -72,27 +79,42 @@ export const useApp = create<AppState>((set) => ({
   toast: null,
 
   openEditor: (p) =>
-    set({
+    set((s) => ({
       screen: 'editor',
       session: { id: ++sessionSeq, data: p.data },
       projectName: p.name,
       filePath: p.filePath,
       dirty: !!p.restored,
       changes: 0,
-      mode: 'simple',
+      mode: s.designTrial ? readViewPrefs().mode : 'simple',
       device: 'desktop',
       zoom: 100,
       previewing: false,
-    }),
+    })),
   backToStart: () => set({ screen: 'start', session: null, filePath: null, dirty: false, previewing: false }),
   noteChange: () => set((s) => ({ changes: s.changes + 1, dirty: true })),
   markSaved: (filePath, projectName, atChanges) => set((s) => ({ filePath, projectName, dirty: s.changes !== atChanges })),
   setLeftTab: (leftTab) => set({ leftTab }),
   setInsertTab: (insertTab) => set({ insertTab }),
   setRightTab: (rightTab) => set({ rightTab }),
-  setMode: (mode) => set({ mode }),
+  setMode: (mode) => {
+    saveViewPrefs({ mode });
+    set({ mode });
+  },
+  allowDesignMode: (on) => set({ designTrial: on, mode: on ? readViewPrefs().mode : 'simple' }),
+  showFrame: (device, on) =>
+    set((s) => {
+      if (device === 'desktop' || s.hiddenFrames.includes(device) === !on) return s;
+      const hiddenFrames = on ? s.hiddenFrames.filter((d) => d !== device) : [...s.hiddenFrames, device];
+      saveViewPrefs({ hiddenFrames });
+      return { hiddenFrames, device: !on && s.device === device ? 'desktop' : s.device };
+    }),
   setDevice: (device) => set({ device }),
-  setZoom: (zoom) => set({ zoom: Math.max(25, Math.min(200, Math.round(zoom))) }),
+  setZoom: (zoom) =>
+    set((s) => {
+      const [min, max] = s.mode === 'design' && !s.previewing ? [MIN_ZOOM * 100, MAX_ZOOM * 100] : [25, 200];
+      return { zoom: Math.max(min, Math.min(max, Math.round(zoom))) };
+    }),
   setPreviewing: (previewing) => set({ previewing }),
   setHelpOpen: (helpOpen) => set({ helpOpen }),
   showToast: (text) => set({ toast: { id: Date.now(), text } }),

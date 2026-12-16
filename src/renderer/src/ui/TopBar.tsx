@@ -1,17 +1,17 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import {
-  ChevronDown, Download, Eye, FileText, FolderOpen, HelpCircle, Home, Monitor, Plus, Redo2, Save, Smartphone, Tablet, Undo2, LayoutGrid,
+  Check, ChevronDown, Download, Eye, FileText, FolderOpen, HelpCircle, Home, Monitor, Plus, Redo2, Save, Smartphone, Tablet, Undo2, X, LayoutGrid,
 } from 'lucide-react';
 import { useEditorEvents } from '../editor/hooks';
 import { pageFileName } from '../export/fileNames';
 import { exportCurrentPage } from '../export/exportPage';
 import { flushEdits } from '../editor/flush';
 import { modKey } from '../platform';
-import { switchMode } from '../canvas/designMode';
+import { goToFrame, hideFrame, switchMode } from '../canvas/designMode';
 import { useApp, type DeviceId } from '../store/app';
 import { Logo } from './StartScreen';
 import { Tip } from './Tip';
-import { addPage, zoomToFit } from './editorActions';
+import { addPage, chooseDevice, showPreview, zoomStep, zoomToFit, zoomToSelection } from './editorActions';
 import { leaveToStart, openProjectDialog, saveProject } from '../project/actions';
 
 const DEVICE_BUTTONS: { id: DeviceId; label: string; icon: typeof Monitor; key: string }[] = [
@@ -22,7 +22,8 @@ const DEVICE_BUTTONS: { id: DeviceId; label: string; icon: typeof Monitor; key: 
 
 export function TopBar() {
   const editor = useEditorEvents('page undo redo change:changesCount');
-  const { projectName, filePath, dirty, device, zoom, mode, designTrial, setDevice, setZoom, setPreviewing, setHelpOpen } = useApp();
+  const { projectName, filePath, dirty, device, zoom, mode, designTrial, hiddenFrames, previewing, setZoom, setHelpOpen } = useApp();
+  const design = mode === 'design' && !previewing;
   const pages = editor.Pages.getAll();
   const page = editor.Pages.getSelected();
   const um = editor.UndoManager;
@@ -73,15 +74,19 @@ export function TopBar() {
                   <span className="menu-hint">{pageFileName(editor, p)}</span>
                 </Menu.Item>
               ))}
-              <Menu.Separator className="menu-sep" />
-              <Menu.Item className="menu-item" onSelect={() => addPage(editor)}><Plus size={15} /> Add page</Menu.Item>
+              {!previewing && (
+                <>
+                  <Menu.Separator className="menu-sep" />
+                  <Menu.Item className="menu-item" onSelect={() => addPage(editor)}><Plus size={15} /> Add page</Menu.Item>
+                </>
+              )}
             </Menu.Content>
           </Menu.Portal>
         </Menu.Root>
       </div>
 
       <div className="topbar-group topbar-center">
-        {designTrial && (
+        {designTrial && !previewing && (
           <div className="segmented" role="group" aria-label="Mode">
             <button aria-pressed={mode === 'simple'} onClick={() => void switchMode('simple', editor)}>Simple</button>
             <button aria-pressed={mode === 'design'} onClick={() => void switchMode('design', editor)}>Design</button>
@@ -89,8 +94,8 @@ export function TopBar() {
         )}
         <div className="segmented" role="group" aria-label="Screen size">
           {DEVICE_BUTTONS.map(({ id, label, icon: Icon, key }) => (
-            <Tip key={id} label={`${label} view`} keys={key}>
-              <button aria-pressed={device === id} onClick={() => setDevice(id)}>
+            <Tip key={id} label={design ? `${hiddenFrames.includes(id) ? 'Show' : 'Go to'} ${label}` : `${label} view`} keys={key}>
+              <button aria-pressed={device === id} data-off={(design && hiddenFrames.includes(id)) || undefined} onClick={() => chooseDevice(id)}>
                 <Icon size={15} /> {label}
               </button>
             </Tip>
@@ -102,32 +107,54 @@ export function TopBar() {
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Content className="menu" align="center" sideOffset={6}>
-              <Menu.Item className="menu-item" onSelect={() => setZoom(zoom + 10)}>Zoom in <span className="menu-hint">{modKey}+=</span></Menu.Item>
-              <Menu.Item className="menu-item" onSelect={() => setZoom(zoom - 10)}>Zoom out <span className="menu-hint">{modKey}+-</span></Menu.Item>
+              <Menu.Item className="menu-item" onSelect={() => zoomStep(1)}>Zoom in <span className="menu-hint">{modKey}+=</span></Menu.Item>
+              <Menu.Item className="menu-item" onSelect={() => zoomStep(-1)}>Zoom out <span className="menu-hint">{modKey}+-</span></Menu.Item>
               <Menu.Separator className="menu-sep" />
               {[50, 75, 100, 150].map((z) => (
                 <Menu.Item key={z} className="menu-item" onSelect={() => setZoom(z)}>{z}%</Menu.Item>
               ))}
               <Menu.Item className="menu-item" onSelect={() => zoomToFit()}>Fit to window <span className="menu-hint">Shift+1</span></Menu.Item>
+              {design && (
+                <>
+                  <Menu.Item className="menu-item" onSelect={() => zoomToSelection()}>Zoom to selection <span className="menu-hint">Shift+2</span></Menu.Item>
+                  <Menu.Separator className="menu-sep" />
+                  {DEVICE_BUTTONS.slice(1).map(({ id, label }) => (
+                    <Menu.CheckboxItem
+                      key={id}
+                      className="menu-item"
+                      checked={!hiddenFrames.includes(id)}
+                      onCheckedChange={(on) => (on ? goToFrame(id) : void hideFrame(id))}
+                    >
+                      <span className="tick"><Menu.ItemIndicator><Check size={14} /></Menu.ItemIndicator></span> Show {label}
+                    </Menu.CheckboxItem>
+                  ))}
+                </>
+              )}
             </Menu.Content>
           </Menu.Portal>
         </Menu.Root>
       </div>
 
       <div className="topbar-group topbar-right">
-        <Tip label="Undo" keys={`${modKey}+Z`}>
-          <button className="icon-btn" disabled={!um.hasUndo()} onClick={() => { flushEdits(); um.undo(); }} aria-label="Undo"><Undo2 size={17} /></button>
-        </Tip>
-        <Tip label="Redo" keys={`${modKey}+Shift+Z`}>
-          <button className="icon-btn" disabled={!um.hasRedo()} onClick={() => { flushEdits(); um.redo(); }} aria-label="Redo"><Redo2 size={17} /></button>
-        </Tip>
-        <span className="divider" />
-        <Tip label="Preview without editing tools" keys={`${modKey}+P`}>
-          <button className="btn ghost" onClick={() => setPreviewing(true)}><Eye size={16} /> Preview</button>
-        </Tip>
-        <Tip label="Save this page as one HTML file" keys={`${modKey}+E`}>
-          <button className="btn primary" onClick={exportPage}><Download size={16} /> Export</button>
-        </Tip>
+        {previewing ? (
+          <button className="btn primary" onClick={() => void showPreview(false)}><X size={16} /> Exit preview <span className="kbd">Esc</span></button>
+        ) : (
+          <>
+            <Tip label="Undo" keys={`${modKey}+Z`}>
+              <button className="icon-btn" disabled={!um.hasUndo()} onClick={() => { flushEdits(); um.undo(); }} aria-label="Undo"><Undo2 size={17} /></button>
+            </Tip>
+            <Tip label="Redo" keys={`${modKey}+Shift+Z`}>
+              <button className="icon-btn" disabled={!um.hasRedo()} onClick={() => { flushEdits(); um.redo(); }} aria-label="Redo"><Redo2 size={17} /></button>
+            </Tip>
+            <span className="divider" />
+            <Tip label="Preview without editing tools" keys={`${modKey}+P`}>
+              <button className="btn ghost" onClick={() => void showPreview(true)}><Eye size={16} /> Preview</button>
+            </Tip>
+            <Tip label="Save this page as one HTML file" keys={`${modKey}+E`}>
+              <button className="btn primary" onClick={exportPage}><Download size={16} /> Export</button>
+            </Tip>
+          </>
+        )}
       </div>
     </header>
   );

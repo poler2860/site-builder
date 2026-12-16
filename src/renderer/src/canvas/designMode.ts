@@ -4,10 +4,13 @@
 // sizes and positions are CSS variables on the frame elements, and mirror frames are added outside the undo history.
 
 import type { Component, Editor, Frame, Page } from 'grapesjs';
-import { useApp } from '../store/app';
+import { useApp, type DeviceId } from '../store/app';
 import { finishTyping, flushEdits, isTyping } from '../editor/flush';
 import { elementOf, frameDevice, activeFrame, isMirror, mirrorId } from './frames';
-import { FRAME_GAP, FRAME_ORDER, FRAME_WIDTHS, engineCoords, fitRange, frameX, wheelZoom, zoomAt, type Camera, type Point } from './geometry';
+import {
+  FRAME_ORDER, FRAME_WIDTHS, engineCoords, fitBox, fitRange, framesWidth, frameX, keepInView, wheelZoom, zoomAt,
+  type Box, type Camera, type Point,
+} from './geometry';
 
 /** Frame height for empty pages, and for pages with parts as tall as the window. */
 const WINDOW_HEIGHT = 900;
@@ -16,47 +19,78 @@ const QUIET = { avoidStore: true, noUndo: true } as object;
 const FRAME_CSS =
   'html.sb-fit{overflow:hidden!important;}html.sb-design [data-gjs-type="wrapper"]{min-height:0!important;}html.sb-pan *{cursor:grab!important;}';
 
-let running: { editor: Editor; area: HTMLElement; stop(): void } | null = null;
+interface Running {
+  editor: Editor;
+  area: HTMLElement;
+  page: Page | undefined;
+  /** Height of each frame that has been measured. */
+  heights: Map<Frame, number>;
+  stop(): void;
+}
+let running: Running | null = null;
 let camera: Camera = { zoom: 1, x: 0, y: 0 };
+/** Each page is shown again where it was left, also after Preview or Simple mode. */
+const cameras = new WeakMap<Page, Camera>();
 
 export const isDesignRunning = () => !!running;
-export const getCamera = () => camera;
+
+/** The screen sizes on the canvas, left to right. */
+export const shownFrames = (hidden = useApp.getState().hiddenFrames) => FRAME_ORDER.filter((d) => !hidden.includes(d));
+
+const areaSize = (area: HTMLElement) => ({ width: area.clientWidth, height: area.clientHeight });
 
 export function setCamera(next: Camera) {
   if (!running) return;
-  const { editor, area } = running;
-  camera = next;
-  const at = engineCoords(camera, { width: area.clientWidth, height: area.clientHeight });
+  const { editor, area, page, heights } = running;
+  const size = areaSize(area);
+  camera = keepInView(next, size, { width: framesWidth(shownFrames()), height: Math.max(WINDOW_HEIGHT, ...heights.values()) });
+  if (page) cameras.set(page, camera);
+  const at = engineCoords(camera, size);
   editor.Canvas.getFrames().forEach((f) => f.view && ((f.view as unknown as { rect?: unknown }).rect = undefined)); // cached position
   editor.Canvas.setZoom(camera.zoom * 100);
   editor.Canvas.setCoords(at.x, at.y);
-  area.style.setProperty('--unscale', String(1 / camera.zoom));
+  // For what is drawn over the canvas, such as the frame names.
+  area.style.setProperty('--cam-x', `${camera.x}px`);
+  area.style.setProperty('--cam-y', `${camera.y}px`);
+  area.style.setProperty('--cam-zoom', String(camera.zoom));
   const zoom = Math.round(camera.zoom * 100);
   if (useApp.getState().zoom !== zoom) useApp.setState({ zoom });
 }
 
-const areaSize = (area: HTMLElement) => ({ width: area.clientWidth, height: area.clientHeight });
-
 /** Show all screen sizes. */
 export function fitAll() {
+  if (running) setCamera(fitRange(areaSize(running.area), 0, framesWidth(shownFrames())));
+}
+
+/** Where an element is on the canvas, in the active frame. */
+function boxOf(comp: Component): Box | undefined {
   if (!running) return;
-  const width = FRAME_ORDER.reduce((w, d) => w + FRAME_WIDTHS[d], 0) + FRAME_GAP * (FRAME_ORDER.length - 1);
-  setCamera(fitRange(areaSize(running.area), 0, width));
+  const el = elementOf(running.editor, comp);
+  const frame = activeFrame(running.editor);
+  if (!el || !frame) return;
+  if (!el.ownerDocument.documentElement.classList.contains('sb-fit')) el.scrollIntoView({ block: 'center' });
+  const box = el.getBoundingClientRect();
+  return { x: frameX(frameDevice(frame), shownFrames()) + box.left, y: box.top, width: box.width, height: box.height };
+}
+
+/** Zoom to the selected element, or to the active frame when nothing is selected. */
+export function fitSelection() {
+  if (!running) return;
+  const size = areaSize(running.area);
+  const selected = running.editor.getSelected();
+  const box = selected && selected.get('type') !== 'wrapper' ? boxOf(selected) : undefined;
+  const { device } = useApp.getState();
+  setCamera(box ? fitBox(size, box) : fitRange(size, frameX(device, shownFrames()), FRAME_WIDTHS[device]));
 }
 
 /** Move the canvas so an element is in view; the zoom stays. */
 export function panTo(comp: Component) {
-  if (!running) return;
-  const { editor, area } = running;
-  const el = elementOf(editor, comp);
-  const frame = activeFrame(editor);
-  if (!el || !frame) return;
-  if (!el.ownerDocument.documentElement.classList.contains('sb-fit')) el.scrollIntoView({ block: 'center' });
-  const box = el.getBoundingClientRect();
+  const box = boxOf(comp);
+  if (!running || !box) return;
   const { zoom } = camera;
-  const left = (frameX(frameDevice(frame)) + box.left) * zoom + camera.x;
-  const top = box.top * zoom + camera.y;
-  const size = areaSize(area);
+  const left = box.x * zoom + camera.x;
+  const top = box.y * zoom + camera.y;
+  const size = areaSize(running.area);
   const visible = left >= 0 && top >= 0 && left + box.width * zoom <= size.width && top + box.height * zoom <= size.height;
   if (visible) return;
   setCamera({
@@ -66,13 +100,50 @@ export function panTo(comp: Component) {
   });
 }
 
+/** Work on a screen size: show its frame if it was hidden, make it active and bring it into view. */
+export function goToFrame(device: DeviceId) {
+  if (!running) return;
+  flushEdits();
+  useApp.getState().showFrame(device, true);
+  useApp.getState().setDevice(device);
+  const size = areaSize(running.area);
+  const { zoom } = camera;
+  const x = frameX(device, shownFrames());
+  const width = FRAME_WIDTHS[device] * zoom;
+  const left = x * zoom + camera.x;
+  const next = { ...camera };
+  if (width > size.width) {
+    if (left <= 0 && left + width >= size.width) return; // already fills the canvas
+    return setCamera(fitRange(size, x, FRAME_WIDTHS[device]));
+  }
+  if (left < 0 || left + width > size.width) next.x = (size.width - width) / 2 - x * zoom;
+  const frame = activeFrame(running.editor);
+  const height = frame && running.heights.get(frame);
+  if (height && camera.y + height * zoom < 80) next.y = 48; // scrolled past the end of a shorter page
+  setCamera(next);
+}
+
+/** Take a screen size off the canvas. Words being typed in it are kept. */
+export async function hideFrame(device: DeviceId) {
+  if (!running) return;
+  await finishTyping(running.editor);
+  flushEdits();
+  const wasActive = useApp.getState().device === device;
+  useApp.getState().showFrame(device, false);
+  if (wasActive) goToFrame('desktop');
+}
+
 /** Put the top of the Desktop frame in view (for the project thumbnail). Returns how to go back. */
 export function showPageTop() {
   if (!running) return () => {};
   const before = camera;
-  setCamera(fitRange(areaSize(running.area), 0, FRAME_WIDTHS.desktop, 0));
-  setCamera({ ...camera, y: 0 });
-  return () => setCamera(before);
+  const { area } = running;
+  area.toggleAttribute('data-snapshot', true); // without frame names
+  setCamera({ ...fitRange(areaSize(area), 0, FRAME_WIDTHS.desktop, 0), y: 0 });
+  return () => {
+    area.toggleAttribute('data-snapshot', false);
+    setCamera(before);
+  };
 }
 
 /** Close running edits before the canvas changes; switching must not lose the words being typed. */
@@ -85,17 +156,18 @@ export async function switchMode(mode: 'simple' | 'design', editor: Editor) {
 function addMirrors(editor: Editor, page: Page) {
   const frames = page.get('frames') as unknown as { models: Frame[]; at(i: number): Frame };
   const main = frames.at(0);
-  if (!main || frames.models.some(isMirror)) return;
-  editor.UndoManager.skip(() => {
-    for (const device of FRAME_ORDER.slice(1)) {
+  if (!main) return;
+  const missing = shownFrames().filter((d) => d !== 'desktop' && !frames.models.some((f) => f.id === mirrorId(d)));
+  if (missing.length) editor.UndoManager.skip(() => {
+    for (const device of missing) {
       editor.Canvas.addFrame({ id: mirrorId(device), refFrame: main, _undo: false } as never, QUIET);
     }
   });
 }
 
-function removeMirrors(editor: Editor, page: Page) {
+function removeMirrors(editor: Editor, page: Page, keep: DeviceId[] = []) {
   const frames = page.get('frames') as unknown as { models: Frame[]; remove(f: Frame[], o: object): void };
-  const mirrors = frames.models.filter(isMirror);
+  const mirrors = frames.models.filter((f) => isMirror(f) && !keep.includes(frameDevice(f)));
   if (!mirrors.length) return;
   editor.UndoManager.skip(() => {
     frames.remove(mirrors, QUIET); // also removes their views; doing that twice would drop views of other frames
@@ -120,6 +192,7 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
   if (running) return;
   const em = editor.getModel();
   const before = { zoom: useApp.getState().zoom, coords: editor.Canvas.getCoords() };
+  const heights = new Map<Frame, number>();
   const dressed = new Map<Frame, { doc: Document; undo(): void }>();
   const offs: (() => void)[] = [];
   let panKey = false;
@@ -148,13 +221,16 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
   };
 
   /** Make the frame as tall as its page. A page with parts sized to the window would grow forever: it scrolls instead. */
-  const fitHeight = (doc: Document, wrapper: HTMLElement) => {
+  const fitHeight = (f: Frame, doc: Document, wrapper: HTMLElement) => {
     const html = doc.documentElement;
-    const apply = (h: number) => wrapper.style.setProperty('--frame-h', `${h}px`);
+    const apply = (h: number) => {
+      heights.set(f, h);
+      wrapper.style.setProperty('--frame-h', `${h}px`);
+    };
     const content = () => Math.ceil(html.offsetHeight);
     html.classList.add('sb-fit'); // first: hiding the scrollbar changes the width, and so the height
     const height = Math.max(200, content());
-    if (Math.abs(height - wrapper.offsetHeight) <= 1) return;
+    if (Math.abs(height - wrapper.offsetHeight) <= 1) return void heights.set(f, height);
     apply(height);
     if (Math.abs(Math.max(200, content()) - height) <= 1) return;
     html.classList.remove('sb-fit');
@@ -175,7 +251,7 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
     const device = frameDevice(f);
     wrapper.dataset['device'] = device;
     wrapper.style.setProperty('--frame-w', `${FRAME_WIDTHS[device]}px`);
-    wrapper.style.setProperty('--frame-x', `${frameX(device)}px`);
+    wrapper.style.setProperty('--frame-x', `${frameX(device, shownFrames())}px`);
     if (dressed.get(f)?.doc === doc) return;
     dressed.get(f)?.undo();
     if (!wrapper.style.getPropertyValue('--frame-h')) wrapper.style.setProperty('--frame-h', `${WINDOW_HEIGHT}px`);
@@ -183,7 +259,7 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
     const style = doc.createElement('style');
     style.textContent = FRAME_CSS;
     doc.head.append(style);
-    const observer = new ResizeObserver(() => requestAnimationFrame(() => running && dressed.get(f)?.doc === doc && fitHeight(doc, wrapper)));
+    const observer = new ResizeObserver(() => requestAnimationFrame(() => running && dressed.get(f)?.doc === doc && fitHeight(f, doc, wrapper)));
     observer.observe(doc.documentElement);
     const frameOffs = [
       // Before the engine selects anything: styles must go to the screen size that was clicked.
@@ -220,6 +296,7 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
       if (frames.includes(f)) continue;
       d.undo();
       dressed.delete(f);
+      heights.delete(f);
     }
     frames.forEach(dress);
     markActive();
@@ -294,6 +371,23 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
     editor.Pages.getAll().forEach((p) => p !== page && removeMirrors(editor, p));
     if (page) addMirrors(editor, page);
     dressAll();
+    if (!running) return;
+    running.page = page;
+    const seen = page && cameras.get(page);
+    if (seen) setCamera(seen);
+    else fitAll();
+  };
+  /** Frames were shown or hidden: the one being worked in stays where it is on the screen. */
+  const onShown = (before: DeviceId[]) => {
+    const page = editor.Pages.getSelected();
+    if (!page) return;
+    const { device } = useApp.getState();
+    removeMirrors(editor, page, shownFrames());
+    repairViews(editor.getWrapper());
+    addMirrors(editor, page);
+    dressAll();
+    setCamera({ ...camera, x: camera.x + (frameX(device, before) - frameX(device, shownFrames())) * camera.zoom });
+    editor.refresh();
   };
   const on = (events: string, fn: () => void) => {
     editor.on(events, fn);
@@ -311,7 +405,8 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
     listen(window, 'keypress', onKey, { capture: true }),
     listen(window, 'blur', () => setPanKey(false)),
     useApp.subscribe((s, prev) => {
-      if (s.device !== prev.device) markActive();
+      if (s.hiddenFrames !== prev.hiddenFrames) onShown(shownFrames(prev.hiddenFrames));
+      else if (s.device !== prev.device) markActive();
       // The zoom menu and shortcuts: around the middle of the canvas.
       if (s.zoom !== prev.zoom && s.zoom !== Math.round(camera.zoom * 100)) {
         setCamera(zoomAt(camera, s.zoom / 100, { x: area.clientWidth / 2, y: area.clientHeight / 2 }));
@@ -322,6 +417,8 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
   running = {
     editor,
     area,
+    page: undefined,
+    heights,
     stop() {
       running = null;
       areaObserver.disconnect();
@@ -330,7 +427,7 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
       dressed.forEach((d) => d.undo());
       dressed.clear();
       area.removeAttribute('data-mode');
-      area.style.removeProperty('--unscale');
+      for (const name of ['--cam-x', '--cam-y', '--cam-zoom']) area.style.removeProperty(name);
       editor.Pages.getAll().forEach((p) => removeMirrors(editor, p));
       const main = editor.Canvas.getFrames()[0];
       if (main) pointEngineAt(main);
@@ -342,8 +439,9 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
   };
   on('page:select', onPage);
   on('canvas:frame:load:body', dressAll);
+  // Simple mode or Preview may have been on a screen size that is hidden here.
+  if (!shownFrames().includes(useApp.getState().device)) useApp.getState().setDevice('desktop');
   onPage();
-  fitAll();
   areaObserver.observe(area);
 }
 

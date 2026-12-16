@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phase 0 done, all conditions met**. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0.
+Status: **phases 0 and 1 done**. Next: phase 2. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0.
 
 ## Goal
 
@@ -112,6 +112,13 @@ What we learned:
 ### Phase 1: canvas and frames (medium)
 Mode switch, frames with names, smooth pan and zoom, fit, active frame, hide frames, switch pages.
 **Done when** a site can be viewed and edited with today's panels in all three frames.
+
+**Result (16 December 2026): done.** Tests: `tests/frames.spec.ts`.
+- Names above the frames choose the screen size and stay in sight while the page scrolls by.
+- Tablet and Mobile can be hidden (eye on the name, or the zoom menu). Their button in the top bar shows them again.
+- Zoom from 5% to 400% in even steps. `Shift+1` fits all, `Shift+2` fits the selection; neither acts while typing.
+- The screen size buttons bring their frame into view. Part of the frames always stays on the screen.
+- Each page keeps its own view while the site is open. The app remembers the mode and the hidden frames.
 
 ### Phase 2: select and resize (medium)
 Own overlay, Shift+click, box select, resize handles, distances with `Alt`, duplicate, arrow keys.
