@@ -216,7 +216,10 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
         last = m;
         waiting ||= requestAnimationFrame(step);
       }),
-      listen(grip, 'pointerup', () => finish(false)),
+      listen(grip, 'pointerup', (u: PointerEvent) => {
+        last = u; // where the mouse was let go is where the edge ends, even if the last moves were not seen
+        finish(false);
+      }),
       listen(grip, 'pointercancel', () => finish(true)),
       listen(window, 'keydown', (k: KeyboardEvent) => {
         if (k.key !== 'Escape') return;
