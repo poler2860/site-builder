@@ -5,6 +5,7 @@ import type { Component, Editor } from 'grapesjs';
 import { CANVAS_RUNTIME_JS } from '../library/runtime';
 import { useApp } from '../store/app';
 import { languageName, pageLang } from '../project/languages';
+import { finishTyping, isTyping } from './flush';
 import { readLink } from './pageLinks';
 
 const docs = new Set<Document>();
@@ -19,6 +20,13 @@ export function attachCanvasRuntime(editor: Editor) {
     const script = doc.createElement('script');
     script.textContent = CANVAS_RUNTIME_JS;
     doc.head.append(script);
+    // Escape finishes typing: the words are kept and the text stays selected, as in other design tools.
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || !isTyping(editor)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      void finishTyping(editor);
+    }, true);
     // Links and forms must not leave the page being edited.
     doc.addEventListener('submit', (e) => e.preventDefault(), true);
     // The engine opens text for typing on a double click, also in Preview.
