@@ -107,6 +107,24 @@ test('the very first resize can be undone', async () => {
   await expect.poll(() => size(card('mobile', 1))).toEqual(before);
 });
 
+test('letting go ends the edge where the mouse is, even without a move before it', async () => {
+  await clickCard('mobile', 1);
+  await expect(handle('s')).toBeVisible();
+  await win.waitForTimeout(60);
+  const before = await size(card('mobile', 1));
+  const b = (await handle('s').boundingBox())!;
+  await win.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await win.mouse.down();
+  // The only report of the movement is the release itself, 30 px lower.
+  await handle('s').evaluate((el, at) => {
+    el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: at.x, clientY: at.y, pointerId: 1, isPrimary: true, button: 0 }));
+  }, { x: b.x + b.width / 2, y: b.y + b.height / 2 + 30 });
+  await win.mouse.up();
+  await expect.poll(async () => (await size(card('mobile', 1))).h).toBeGreaterThan(before.h + 60);
+  await undo().click();
+  await expect.poll(() => size(card('mobile', 1))).toEqual(before);
+});
+
 for (const zoom of [10, 0, 100, 400]) {
   test(`resizing follows the mouse and is one undo step (${zoom ? zoom + '%' : 'fitted'})`, async () => {
     await fit();
