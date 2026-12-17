@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 2 done; all four updates of phase 3 done**. Its check (the reference site's header from an empty page) found five things missing, listed under phase 3 as updates 5 to 9; updates 5 and 6 are done, 7 is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 2 done; all four updates of phase 3 done**. Its check (the reference site's header from an empty page) found five things missing, listed under phase 3 as updates 5 to 9; updates 5 to 7 are done, 8 is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -188,8 +188,11 @@ What is missing, as five more small updates before phase 3 is done:
    with a rule in the site's CSS for that size's own width range, so the element keeps its layout on the other sizes
    and hiding on Tablet does not hide on Mobile. While editing a size it is hidden on, a note says so. One undo
    step each; the exported page hides it at the same widths.
-7. **Links that look like the menu.** A link in text is always in the link colour and underlined; the menu needs the
-   text colour, no line, and the main colour when pointed at. Also a box (the brand) as a link.
+7. **Links that look like the menu.** Done (17 December 2026), tests: `tests/link-look.spec.ts`, classes in
+   `editor/linkLook.ts`. Text with links (and a box holding them) has Links under Text: Underlined, as before, or
+   Plain: the text colour, no line, the main colour when pointed at. Set on a box (a menu), every link in it follows.
+   A box that holds no links, buttons or forms has Link too: picking where it goes makes the whole box a link (an
+   `a` that is still a box, its words keep their look), and Nothing makes it a box again. One undo step each.
 8. **Push to the end.** "auto" cannot be typed in Outside, so the menu cannot be pushed to the right (`margin-left:
    auto`). For now, Fill width with Align right does the same.
 9. **A menu that folds.** On phones the menu becomes a menu button; that exists only inside the Header sections, not

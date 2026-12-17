@@ -2,6 +2,7 @@
 
 import { DEVICES } from '../editor/config';
 import { visibilityCss } from '../editor/visibility';
+import { linkLookCss } from '../editor/linkLook';
 import { fontById } from './fonts';
 import { TEXT_KEYS, type ButtonStyle, type ColorKey, type SiteTheme } from './model';
 
@@ -131,6 +132,7 @@ export function themeCss(t: SiteTheme) {
     buttonCss('.btn-secondary', 'secondary', t.buttons.secondary),
     `.btn-light{background:#ffffff;color:#14141c;border-color:#ffffff;}.btn-light:hover{background:transparent;color:#ffffff;}`,
     visibilityCss(),
+    linkLookCss(),
   ].join('\n');
 }
 
