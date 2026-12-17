@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 2 done; all four updates of phase 3 done**. Its check (the reference site's header from an empty page) found five things missing, listed under phase 3 as updates 5 to 9; update 5 is done, 6 is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 2 done; all four updates of phase 3 done**. Its check (the reference site's header from an empty page) found five things missing, listed under phase 3 as updates 5 to 9; updates 5 and 6 are done, 7 is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -183,7 +183,11 @@ What is missing, as five more small updates before phase 3 is done:
    has four buttons, one for each side, shown once there is a line. A side turned on gets the same line, thickness
    and colour as the others; the last side turned off is the same as None. A new line goes all round. Each is one
    undo step.
-6. **Hide on a screen size.** The group name and the Contact button are hidden on phones.
+6. **Hide on a screen size.** Done (17 December 2026), tests: `tests/visibility.spec.ts`. Show on, near the top of
+   the panel, has a button for each screen size. Hidden is a class per size (`sb-hide-desktop`, `-tablet`, `-mobile`)
+   with a rule in the site's CSS for that size's own width range, so the element keeps its layout on the other sizes
+   and hiding on Tablet does not hide on Mobile. While editing a size it is hidden on, a note says so. One undo
+   step each; the exported page hides it at the same widths.
 7. **Links that look like the menu.** A link in text is always in the link colour and underlined; the menu needs the
    text colour, no line, and the main colour when pointed at. Also a box (the brand) as a link.
 8. **Push to the end.** "auto" cannot be typed in Outside, so the menu cannot be pushed to the right (`margin-left:

@@ -11,6 +11,7 @@ import { useTheme } from '../../theme/state';
 import { Advanced } from './Advanced';
 import { Content } from './Content';
 import { SectionActions } from './SectionActions';
+import { ShowOn } from './ShowOn';
 import { DesignProvider } from './context';
 import { Layout, Size, Spacing } from './layout';
 import { Border, Effects, FillSection, ShadowOpacity, Text } from './looks';
@@ -62,6 +63,7 @@ export function DesignPanel({ comp }: { comp: Component }) {
       <div className="design-panel" key={comp.cid}>
         <SectionActions />
         <Content />
+        {kind !== 'page' && <ShowOn />}
         {kind === 'box' && <Layout />}
         {kind !== 'page' && kind !== 'line' && kind !== 'icon' && <Size media={kind === 'media'} />}
         <Spacing margin={kind !== 'page'} />
