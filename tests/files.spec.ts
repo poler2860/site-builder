@@ -63,7 +63,7 @@ test('closing with unsaved changes asks first', async () => {
 
   await answerMessageBox(app, 2); // Cancel
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
-  await expect.poll(() => app.evaluate(() => (globalThis as Record<string, number>).__asked)).toBe(1);
+  await expect.poll(() => app.evaluate(() => (globalThis as unknown as Record<string, number>).__asked)).toBe(1);
   expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(1);
 
   await answerMessageBox(app, 1); // Don't Save
