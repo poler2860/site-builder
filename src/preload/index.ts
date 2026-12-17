@@ -12,6 +12,7 @@ const platform: PlatformAPI = {
   setWindowTitle: (projectName, dirty) => ipcRenderer.send(IPC.setWindowTitle, projectName, dirty),
   openExternal: (url) => ipcRenderer.invoke(IPC.openExternal, url),
   exportFiles: (files) => ipcRenderer.invoke(IPC.exportFiles, files),
+  exportZip: (files, zipName) => ipcRenderer.invoke(IPC.exportZip, files, zipName),
   onMenuCommand: (handler) => subscribe<[MenuCommand]>(IPC.menuCommand, handler),
 
   openProject: () => ipcRenderer.invoke(IPC.openProject),

@@ -89,7 +89,7 @@ export interface ExportFile {
   content: string;
 }
 
-/** null means the user cancelled. */
+/** null means the user cancelled. `folder` is the folder, or the .zip file. */
 export type ExportResult = { ok: true; folder: string; written: string[] } | { ok: false; error: string } | null;
 
 export type UnsavedChoice = 'save' | 'discard' | 'cancel';
@@ -103,6 +103,8 @@ export interface PlatformAPI {
   openExternal(url: string): Promise<void>;
   /** Ask for a folder (and before replacing files), then write the pages there. */
   exportFiles(files: ExportFile[]): Promise<ExportResult>;
+  /** Ask where to save a .zip (suggesting `zipName`), then write the pages into it. */
+  exportZip(files: ExportFile[], zipName: string): Promise<ExportResult>;
   /** Subscribe to native menu commands. Returns an unsubscribe function. */
   onMenuCommand(handler: (command: MenuCommand) => void): () => void;
 
@@ -143,6 +145,7 @@ export const IPC = {
   setWindowTitle: 'window:set-title',
   openExternal: 'shell:open-external',
   exportFiles: 'export:files',
+  exportZip: 'export:zip',
   menuCommand: 'menu:command',
   openProject: 'project:open',
   openProjectPath: 'project:open-path',
