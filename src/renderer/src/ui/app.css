@@ -231,6 +231,8 @@ button { cursor: pointer; }
 .segmented button[data-off] { opacity: .5; }
 .menu-item .tick { width: 15px; display: inline-grid; place-items: center; }
 .canvas-area[data-pan] { cursor: grab; }
+.canvas-area[data-panning] { cursor: grabbing; }
+.canvas-area[data-panning] * { cursor: grabbing !important; }
 .canvas-area[data-pan] .gjs-cv-canvas__frames, .canvas-area[data-pan] .gjs-cv-canvas__tools { pointer-events: none; }
 .canvas-hint {
   position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 5;
@@ -613,3 +615,12 @@ button.swatch:hover { transform: scale(1.08); }
 .export-problem { overflow-wrap: anywhere; }
 .export-where { font-size: var(--fs-sm); color: var(--text-muted); }
 .btn.small { height: 26px; padding: 0 10px; font-size: var(--fs-sm); }
+
+/* Design mode tools, at the bottom of the canvas */
+.design-tools {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 7; display: flex; gap: 2px; padding: 4px;
+  border-radius: 10px; background: var(--bg-panel); border: 1px solid var(--border); box-shadow: var(--shadow); cursor: default;
+}
+.design-tools .icon-btn { width: 34px; height: 34px; border-radius: 7px; }
+.design-tools .icon-btn[aria-pressed='true'] { background: var(--accent); color: #fff; }
+.canvas-area[data-mode='design'] .canvas-hint { bottom: 70px; }

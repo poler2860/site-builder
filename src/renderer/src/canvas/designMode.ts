@@ -202,7 +202,10 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
   const heights = new Map<Frame, number>();
   const dressed = new Map<Frame, { doc: Document; undo(): void }>();
   const offs: (() => void)[] = [];
+  /** Space is held down: the Hand tool for as long as it is. */
   let panKey = false;
+  const handTool = () => useApp.getState().tool === 'hand';
+  const panning = () => panKey || handTool();
 
   const listen = (target: EventTarget, type: string, fn: (e: never) => void, options: AddEventListenerOptions = {}) => {
     target.addEventListener(type, fn as EventListener, options);
@@ -271,7 +274,7 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
     observer.observe(doc.documentElement);
     const frameOffs = [
       // Before the engine selects anything: styles must go to the screen size that was clicked.
-      listen(doc, 'pointerdown', (e: PointerEvent) => (panKey || e.button === 1 ? startPan(e, doc) : activate(f)), { capture: true }),
+      listen(doc, 'pointerdown', (e: PointerEvent) => (panning() || e.button === 1 ? startPan(e, doc) : activate(f)), { capture: true }),
       listen(doc.defaultView!, 'wheel', (e: WheelEvent) => {
         if (!e.ctrlKey && !e.metaKey && canScroll(doc, e.deltaY)) return e.stopImmediatePropagation();
         const box = wrapper.getBoundingClientRect();
@@ -338,12 +341,14 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
     e.stopImmediatePropagation();
     // Screen coordinates: a frame moves along with the canvas, so positions inside it are no measure.
     const start = camera;
+    area.toggleAttribute('data-panning', true);
     const move = listen(doc, 'pointermove', (m: PointerEvent) => {
       m.stopImmediatePropagation();
       setCamera({ ...start, x: start.x + m.screenX - e.screenX, y: start.y + m.screenY - e.screenY });
     }, { capture: true });
     const end = () => {
       [move, up, cancel].forEach((off) => off());
+      area.removeAttribute('data-panning');
       // Letting go must not select what is under the mouse.
       const click = listen(doc, 'click', (c: MouseEvent) => { c.preventDefault(); c.stopImmediatePropagation(); }, { capture: true });
       setTimeout(click);
@@ -352,12 +357,26 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
     const cancel = listen(doc, 'pointercancel', end, { capture: true });
   };
 
+  /** Frames let the mouse through while panning, so a drag anywhere moves the canvas. */
+  const syncPan = () => area.toggleAttribute('data-pan', panning());
   const setPanKey = (on: boolean) => {
     if (panKey === on) return;
     panKey = on;
-    area.toggleAttribute('data-pan', on); // frames let the mouse through
+    syncPan();
+  };
+  /** V and H pick a tool, wherever the keyboard is, but never while typing. */
+  const toolKey = (e: KeyboardEvent) => {
+    if (e.type !== 'keydown' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return false;
+    const tool = e.code === 'KeyV' ? 'select' : e.code === 'KeyH' ? 'hand' : null;
+    const el = e.target as HTMLElement | null;
+    if (!tool || isTyping(editor) || el?.closest?.('input, textarea, select, [contenteditable]')) return false;
+    if (useApp.getState().previewing) return false;
+    e.preventDefault();
+    useApp.getState().setTool(tool);
+    return true;
   };
   function onKey(e: KeyboardEvent) {
+    if (toolKey(e)) return;
     if (e.code !== 'Space') return;
     if (e.type === 'keyup') {
       if (panKey) e.preventDefault(); // a button clicked before would be pressed again
@@ -408,12 +427,16 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
       const at = area.getBoundingClientRect();
       onWheel(e, { x: e.clientX - at.left, y: e.clientY - at.top });
     }, { capture: true, passive: false }),
-    listen(area, 'pointerdown', (e: PointerEvent) => (panKey || e.button === 1) && startPan(e, document), { capture: true }),
+    listen(area, 'pointerdown', (e: PointerEvent) => {
+      if ((e.target as Element).closest?.('.design-tools')) return; // the toolbar works with every tool
+      if (panning() || e.button === 1) startPan(e, document);
+    }, { capture: true }),
     listen(window, 'keydown', onKey, { capture: true }),
     listen(window, 'keyup', onKey, { capture: true }),
     listen(window, 'keypress', onKey, { capture: true }),
     listen(window, 'blur', () => setPanKey(false)),
     useApp.subscribe((s, prev) => {
+      if (s.tool !== prev.tool) syncPan();
       if (s.hiddenFrames !== prev.hiddenFrames) onShown(shownFrames(prev.hiddenFrames));
       else if (s.device !== prev.device) markActive();
       // The zoom menu and shortcuts: around the middle of the canvas.
@@ -433,6 +456,8 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
       areaObserver.disconnect();
       offs.forEach((off) => off());
       setPanKey(false);
+      area.removeAttribute('data-pan');
+      area.removeAttribute('data-panning');
       dressed.forEach((d) => d.undo());
       dressed.clear();
       area.removeAttribute('data-mode');
@@ -448,6 +473,8 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
   };
   on('page:select', onPage);
   on('canvas:frame:load:body', dressAll);
+  useApp.getState().setTool('select'); // every start of Design mode begins with the Select tool
+  syncPan();
   // Simple mode or Preview may have been on a screen size that is hidden here.
   if (!shownFrames().includes(useApp.getState().device)) useApp.getState().setDevice('desktop');
   onPage();
