@@ -631,3 +631,5 @@ button.swatch:hover { transform: scale(1.08); }
 .canvas-area[data-moving] { cursor: grabbing; }
 /* The engine's move button: dragging the element itself does that in Design mode. */
 .canvas-area[data-mode='design'] .gjs-toolbar-item[draggable='true'] { display: none; }
+/* Design mode: a drawing tool is chosen */
+.canvas-area[data-draw] { cursor: crosshair; }

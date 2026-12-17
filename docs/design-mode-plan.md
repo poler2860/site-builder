@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 2 done, phase 3 in progress** (toolbar with Select and Hand, and drag to reorder done). Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0.
+Status: **phases 0 to 2 done, phase 3 in progress** (toolbar, drag to reorder and drawing tools done). Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0.
 
 ## Goal
 
@@ -149,7 +149,12 @@ In four small updates:
    Nothing goes inside text, shared headers and footers keep their own parts, and the engine's rules apply.
    Escape cancels, letting go in place changes nothing, and a move is one undo step. The engine's move button is
    hidden in Design mode; its other buttons stay (select parent, duplicate, delete) until there is a menu for them.
-3. **Drawing tools:** Frame (a stack), Text, Image, Shape (rectangle, ellipse); `F`, `T`, `R`, `O`.
+3. **Drawing tools.** Done (17 December 2026), tests: `tests/draw.spec.ts`, elements in `canvas/draw.ts`. Frame
+   (`F`, a stack from the start), Text (`T`), Image, Rectangle (`R`) and Ellipse (`O`). Press in a page and drag:
+   the element goes into the order where the press was (the same place a dragged element would land, but always
+   inside the box drawn in), at the drawn size, never wider than its box. A click gives a usual size; Text then
+   starts typing with its word selected, and a drawn width makes it wrap there. The new element is selected and the
+   tool goes back to Select. Escape cancels a drawing, and puts the tool away. One undo step each.
 4. **Wrap and group:** `Shift+A` wraps the selection in a stack, `Ctrl+G` groups.
 
 ### Phase 4: free position (medium)

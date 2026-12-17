@@ -11,7 +11,7 @@ export type RightTab = 'design' | 'site';
 export type EditorMode = 'simple' | 'design';
 export type DeviceId = 'desktop' | 'tablet' | 'mobile';
 /** Design mode tools: what a drag on the canvas does. */
-export type DesignTool = 'select' | 'hand';
+export type DesignTool = 'select' | 'hand' | 'frame' | 'text' | 'image' | 'rectangle' | 'ellipse';
 
 /** One open project. A new session (new id) remounts the editor. */
 export interface EditorSession {

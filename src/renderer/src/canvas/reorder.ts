@@ -3,7 +3,7 @@
 // Elements keep their real layout: a drag only changes their place in the order, in their own box or another one.
 // All positions here are in the coordinates of the frame (page pixels), not of the screen.
 
-import type { Component, Editor } from 'grapesjs';
+import type { Component, ComponentDefinition, Editor } from 'grapesjs';
 import type { Box, Point } from './geometry';
 
 /** How a box lines up its children: under each other, side by side, or in rows that wrap (grids). */
@@ -121,41 +121,48 @@ function sharedRoot(editor: Editor, c: Component): Component | null {
   return cur ?? null;
 }
 
-/** Can `comp` go into `parent`? The engine's rules, and shared headers and footers stay apart from the page. */
-function accepts(editor: Editor, parent: Component, comp: Component, index: number) {
-  if (within(parent, comp)) return false;
-  if (sharedRoot(editor, parent) !== sharedRoot(editor, comp)) return false;
-  return editor.Components.canMove(parent, comp, index).result;
+/** What is placed: an element of the page, or a new one (drawing tools) described by its definition. */
+export type Source = Component | ComponentDefinition;
+const existing = (s: Source): Component | undefined => (typeof (s as Component).getId === 'function' ? (s as Component) : undefined);
+
+/** Can `source` go into `parent`? The engine's rules, and shared headers and footers stay apart from the page. */
+function accepts(editor: Editor, parent: Component, source: Source, index: number) {
+  const comp = existing(source);
+  if (comp && within(parent, comp)) return false;
+  if (sharedRoot(editor, parent) !== (comp ? sharedRoot(editor, comp) : null)) return false;
+  return editor.Components.canMove(parent, source, index).result;
 }
 
-function dropInto(editor: Editor, parent: Component, comp: Component, p: Point, doc: Document, px: number): Drop | null {
+function dropInto(editor: Editor, parent: Component, source: Source, p: Point, doc: Document, px: number): Drop | null {
   const el = elIn(parent, doc);
   if (!el) return null;
   const items = placed(parent, doc);
   const flow = flowOf(el);
   const i = insertIndex(items.map((x) => x.box), p, flow);
   const index = i < items.length ? items[i].comp.index() : (items.at(-1)?.comp.index() ?? -1) + 1;
-  if (!accepts(editor, parent, comp, index)) return null;
-  const same = comp.parent() === parent && (index === comp.index() || index === comp.index() + 1);
+  if (!accepts(editor, parent, source, index)) return null;
+  const comp = existing(source);
+  const same = !!comp && comp.parent() === parent && (index === comp.index() || index === comp.index() + 1);
   return { parent, index, line: lineAt(items.map((x) => x.box), i, flow, rect(el), px), same };
 }
 
 /**
- * Where `comp` lands when let go at `p` in a frame's document. Over a box that can hold it: inside, among its
+ * Where `source` lands when let go at `p` in a frame's document. Over a box that can hold it: inside, among its
  * children. Near the edge of a box (or over something that holds nothing, like text): before or after it.
  * The elements next to it in its own box are solid, so dragging over them changes the order; with `nest` (Ctrl)
- * it can go inside them too. `px` is the size of a screen pixel in the frame.
+ * it can go inside them too. `px` is the size of a screen pixel in the frame, `edgePx` how close to an edge (in
+ * screen pixels) counts as beside; drawing uses 0, as what is drawn in a box belongs in it.
  */
-export function findDrop(editor: Editor, doc: Document, comp: Component, p: Point, px: number, nest = false): Drop | null {
-  const edge = 12 * px; // how close to an edge counts as beside
+export function findDrop(editor: Editor, doc: Document, source: Source, p: Point, px: number, nest = false, edgePx = 12): Drop | null {
+  const comp = existing(source);
+  const edge = edgePx * px; // how close to an edge counts as beside
   let cur = componentAt(doc.elementFromPoint(p.x, p.y));
   if (!cur) return null;
-  if (within(cur, comp)) return null; // over itself: it stays
-  const siblings = comp.parent()?.components().models ?? [];
+  if (comp && within(cur, comp)) return null; // over itself: it stays
+  const siblings = comp?.parent()?.components().models ?? [];
   const solid = nest ? undefined : siblings.find((sib) => sib !== comp && within(cur, sib));
   if (solid) {
-    const parent = comp.parent()!;
-    return dropInto(editor, parent, comp, p, doc, px);
+    return dropInto(editor, comp!.parent()!, source, p, doc, px);
   }
   for (; cur; cur = cur.parent()) {
     const el = elIn(cur, doc);
@@ -168,11 +175,11 @@ export function findDrop(editor: Editor, doc: Document, comp: Component, p: Poin
       ? Math.min(p.y - box.y, box.y + box.height - p.y) < Math.min(edge, box.height / 4)
       : Math.min(p.x - box.x, box.x + box.width - p.x) < Math.min(edge, box.width / 4));
     if (!near) {
-      const inside = dropInto(editor, cur, comp, p, doc, px);
+      const inside = dropInto(editor, cur, source, p, doc, px);
       if (inside) return inside;
     }
     if (parent && parentEl) {
-      const beside = dropInto(editor, parent, comp, p, doc, px);
+      const beside = dropInto(editor, parent, source, p, doc, px);
       if (beside) return beside;
     }
   }
