@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import type { MenuCommand } from '@shared/ipc';
 import { getEditor } from './editor/instance';
-import { exportCurrentPage } from './export/exportPage';
+import { openExport } from './export/exportPage';
 import { flushEdits } from './editor/flush';
 import { platform } from './platform';
 import { useApp } from './store/app';
@@ -32,7 +32,7 @@ function runCommand(command: MenuCommand) {
   switch (command) {
     case 'save': void saveProject(false); break;
     case 'save-as': void saveProject(true); break;
-    case 'export': exportCurrentPage(); break;
+    case 'export': void openExport(); break;
     case 'undo': flushEdits(); editor.UndoManager.undo(); break;
     case 'redo': flushEdits(); editor.UndoManager.redo(); break;
     case 'zoom-in': s.setZoom(s.zoom + 10); break;

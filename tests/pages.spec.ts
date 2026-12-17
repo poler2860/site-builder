@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodeSiteFile } from '../src/main/siteFile';
-import { answerSaveDialog, closeApp, launch, menu, openTemplate, tempDir, type Launched } from './helpers';
+import { answerSaveDialog, closeApp, launch, menu, openTemplate, tempDir, type Launched, exportPage } from './helpers';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -30,9 +30,7 @@ const save = async () => {
 };
 const exportHtml = async (name: string) => {
   const path = join(work, name);
-  await answerSaveDialog(app, path);
-  await menu(app, 'File', 'Export…');
-  await expect(win.locator('.toast', { hasText: `Exported ${name}` })).toBeVisible();
+  await exportPage(app, win, path);
   return readFileSync(path, 'utf8');
 };
 const undo = () => win.getByRole('button', { name: 'Undo', exact: true });

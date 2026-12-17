@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { answerSaveDialog, closeApp, launch, menu, tempDir, type Launched } from './helpers';
+import { answerSaveDialog, closeApp, launch, menu, tempDir, type Launched, exportPage } from './helpers';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -84,9 +84,7 @@ test('the theme is saved in the project file', async () => {
 
 test('export embeds the theme and only the font files the page needs', async () => {
   const target = join(work, 'index.html');
-  await answerSaveDialog(app, target);
-  await menu(app, 'File', 'Export…');
-  await expect(win.getByRole('status')).toContainText('Exported index.html');
+  await exportPage(app, win, target);
   const html = readFileSync(target, 'utf8');
   expect(html).toContain('--color-background:#0e1020');
   expect(html).toContain("--font-heading:'Playfair Display'");

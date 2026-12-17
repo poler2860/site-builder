@@ -3,7 +3,7 @@ import type { Editor, Page as SitePage } from 'grapesjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pageInLanguage, setTranslationOf } from '../src/renderer/src/project/languages';
-import { answerSaveDialog, closeApp, launch, menu, openTemplate, tempDir, type Launched } from './helpers';
+import { closeApp, launch, menu, openTemplate, tempDir, type Launched, exportPage } from './helpers';
 
 // ---- Where a switch goes, without the app ----------------------------------------
 
@@ -93,9 +93,7 @@ test.describe('app', () => {
   let n = 0;
   const exportLinks = async () => {
     const name = `page-${++n}.html`;
-    await answerSaveDialog(app, join(work, name));
-    await menu(app, 'File', 'Export…');
-    await expect(win.locator('.toast', { hasText: `Exported ${name}` })).toBeVisible();
+    await exportPage(app, win, join(work, name));
     const html = readFileSync(join(work, name), 'utf8');
     const found = [...html.matchAll(/<a [^>]*sb-lang-link[^>]*>/g)].map(([a]) => ({
       href: /href="([^"]*)"/.exec(a)?.[1], lang: /hreflang="([^"]*)"/.exec(a)?.[1], current: a.includes('aria-current="true"'),

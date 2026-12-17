@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodeSiteFile } from '../src/main/siteFile';
 import { languageAddresses, setTranslationOf, translationProblem, translationsOf } from '../src/renderer/src/project/languages';
-import { answerSaveDialog, closeApp, launch, menu, openTemplate, tempDir, type Launched } from './helpers';
+import { answerSaveDialog, closeApp, launch, menu, openTemplate, tempDir, type Launched, exportPage } from './helpers';
 
 // ---- The rules, without the app ------------------------------------------------
 
@@ -111,9 +111,7 @@ test.describe('app', () => {
   };
   const exportHtml = async (name: string) => {
     const path = join(work, name);
-    await answerSaveDialog(app, path);
-    await menu(app, 'File', 'Export…');
-    await expect(win.locator('.toast', { hasText: `Exported ${name}` })).toBeVisible();
+    await exportPage(app, win, path);
     return readFileSync(path, 'utf8');
   };
   const alternates = (html: string) => [...html.matchAll(/<link rel="alternate" hreflang="(\w+)" href="([^"]*)">/g)].map((m) => [m[1], m[2]]);

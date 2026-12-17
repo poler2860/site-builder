@@ -4,7 +4,7 @@ import {
 } from 'lucide-react';
 import { useEditorEvents } from '../editor/hooks';
 import { pageFileName } from '../export/fileNames';
-import { exportCurrentPage } from '../export/exportPage';
+import { openExport } from '../export/exportPage';
 import { flushEdits } from '../editor/flush';
 import { modKey } from '../platform';
 import { useApp, type DeviceId } from '../store/app';
@@ -26,7 +26,7 @@ export function TopBar() {
   const page = editor.Pages.getSelected();
   const um = editor.UndoManager;
 
-  const exportPage = () => void exportCurrentPage();
+  const exportPage = () => void openExport();
 
   return (
     <header className="topbar">
@@ -43,7 +43,7 @@ export function TopBar() {
               <Menu.Item className="menu-item" onSelect={() => void saveProject(false)}><Save size={15} /> Save <span className="menu-hint">{modKey}+S</span></Menu.Item>
               <Menu.Item className="menu-item" onSelect={() => void saveProject(true)}><Save size={15} /> Save as… <span className="menu-hint">{modKey}+Shift+S</span></Menu.Item>
               <Menu.Separator className="menu-sep" />
-              <Menu.Item className="menu-item" onSelect={exportPage}><Download size={15} /> Export this page… <span className="menu-hint">{modKey}+E</span></Menu.Item>
+              <Menu.Item className="menu-item" onSelect={exportPage}><Download size={15} /> Export… <span className="menu-hint">{modKey}+E</span></Menu.Item>
               <Menu.Separator className="menu-sep" />
               <Menu.Item className="menu-item" onSelect={() => setHelpOpen(true)}><HelpCircle size={15} /> How to use <span className="menu-hint">F1</span></Menu.Item>
             </Menu.Content>
@@ -121,7 +121,7 @@ export function TopBar() {
           <button className="btn ghost" onClick={() => setPreviewing(true)}><Eye size={16} /> Preview</button>
         </Tip>
         <Tip label="Save this page as one HTML file" keys={`${modKey}+E`}>
-          <button className="btn primary" onClick={exportPage}><Download size={16} /> Export</button>
+          <button className="btn primary" onClick={exportPage}><Download size={16} /> Export…</button>
         </Tip>
       </div>
     </header>
