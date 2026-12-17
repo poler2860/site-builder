@@ -112,9 +112,10 @@ test('pan and zoom', async () => {
   await win.mouse.move(at.x + 50, at.y + 30, { steps: 4 });
   await win.mouse.up();
   await win.keyboard.up('Space');
+  // The canvas follows a moment after the mouse.
+  await expect.poll(async () => Math.round((await box('desktop')).y - b.y)).toBe(30);
   const c = await box('desktop');
   expect(Math.round(c.x - b.x)).toBe(50);
-  expect(Math.round(c.y - b.y)).toBe(30);
   await menu(app, 'View', 'Fit to Window');
   await expect.poll(async () => Math.round((await box('desktop')).width)).toBe(Math.round(a.width));
 });
