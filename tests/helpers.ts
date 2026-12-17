@@ -42,7 +42,7 @@ export async function answerMessageBox(app: ElectronApplication, response: numbe
   await app.evaluate(({ dialog }, response) => {
     (globalThis as Record<string, unknown>).__asked = 0;
     dialog.showMessageBox = (async () => {
-      (globalThis as Record<string, number>).__asked++;
+      (globalThis as unknown as Record<string, number>).__asked++;
       return { response, checkboxChecked: false };
     }) as typeof dialog.showMessageBox;
   }, response);
