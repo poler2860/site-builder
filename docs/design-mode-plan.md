@@ -1,17 +1,17 @@
 # Design mode: plan
 
-Status: **phases 0 to 2 done; all four updates of phase 3 done**. Its check (the SenseLab header from an empty page) found five things missing, listed under phase 3 as updates 5 to 9; they are next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0.
+Status: **phases 0 to 2 done; all four updates of phase 3 done**. Its check (the reference site's header from an empty page) found five things missing, listed under phase 3 as updates 5 to 9; they are next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
-A Figma-like way to work on the same site: all screen sizes side by side on a large canvas, direct dragging and
+A design-tool way to work on the same site: all screen sizes side by side on a large canvas, direct dragging and
 resizing, drawing tools and shortcuts. The result is still a responsive web page exported as one HTML file.
 
-**Done means:** the SenseLab research page can be rebuilt from its Figma design using only Design mode, without custom
+**Done means:** the reference site's research page can be rebuilt from its design using only Design mode, without custom
 CSS, and it exports correctly at 1440, 768 and 390 px.
 
 ### Not in this plan
-Pen tool and vector editing, live collaboration, comments, prototyping links, Figma import.
+Pen tool and vector editing, live collaboration, comments, prototyping links, importing designs from other tools.
 
 ## Principles
 
@@ -22,7 +22,7 @@ Pen tool and vector editing, live collaboration, comments, prototyping links, Fi
 
 ## What was tested
 
-A throwaway page outside the project: GrapesJS 0.22.16 with the SenseLab home page in three linked frames.
+A throwaway page outside the project: GrapesJS 0.22.16 with the reference site's home page in three linked frames.
 
 | Question | Result |
 |---|---|
@@ -32,11 +32,11 @@ A throwaway page outside the project: GrapesJS 0.22.16 with the SenseLab home pa
 | Does the export stay single? | Yes, the page content comes out once. |
 | Pan and zoom | Panning works. Zoom is far too coarse: one scroll step went from 30% to 90%. **Needs our own.** |
 | Select in any frame | Works, and the engine knows which frame was clicked. The action toolbar still showed on the desktop frame. **Needs our own overlay.** |
-| Shift+click | Selects everything in between, not one more item as in Figma. **Needs changing.** |
+| Shift+click | Selects everything in between, not one more item as in design tools. **Needs changing.** |
 | Free dragging | Follows the mouse correctly at 50% zoom in "translate" mode. "Absolute" mode was not settled: the test reused an already moved element. It also wrote a fixed width and height. **Needs our own.** |
 | Saving | The two extra frames were written to the project data. **Must be removed on save.** |
 
-Not tested yet: several pages, sites much larger than SenseLab, the app's own panels with three frames, undo across
+Not tested yet: several pages, sites much larger than the reference site, the app's own panels with three frames, undo across
 frames, and switching modes without losing undo. Phase 0 covers these.
 
 ## Design
@@ -48,7 +48,7 @@ frames, and switching modes without losing undo. Phase 0 covers these.
 - **Left and right panels** stay: Pages, Layers, Insert; Design, Site styles.
 
 ### Which screen size am I changing?
-The most important rule, because Figma has no equivalent:
+The most important rule, because design tools have no equivalent:
 - Clicking in a frame makes it the **active** one. It gets a coloured name, and the Design panel says which sizes change.
 - Style changes follow today's rule: Desktop reaches all sizes, Tablet reaches Tablet and Mobile, Mobile only Mobile.
 - Words, pictures, order, adding and deleting always apply to **all** sizes. "Hide on this size" covers the exceptions.
@@ -88,20 +88,20 @@ Each phase ends with something to try, passing tests, and a decision to continue
 
 ### Phase 0: prove it in the app (small)
 Three frames inside the real app behind a hidden setting, with theme, fonts, Design panel, undo and save working.
-**Continue only if:** SenseLab pans and zooms smoothly; a change shows in all frames within 50 ms; undo takes one step; a
+**Continue only if:** the reference site pans and zooms smoothly; a change shows in all frames within 50 ms; undo takes one step; a
 saved file has no extra frames; switching modes keeps undo. If one fails, stop and choose a fallback below.
 
 **Result (16 December 2026): continue.**
 
 | Condition | Measured |
 |---|---|
-| Smooth pan and zoom | SenseLab, and a page five times as long: a new picture every 10 ms, 95% of the time within 10.1 ms |
+| Smooth pan and zoom | The reference site, and a page five times as long: a new picture every 10 ms, 95% of the time within 10.1 ms |
 | A change shows in all frames within 50 ms | 0.5 ms typical, 1.2 ms at most; 1.9 ms at most on the long page |
 | One undo step | Yes, also after switching modes |
 | No extra frames in saved files | Yes |
-| Switching keeps undo | Yes; switching takes about half a second on SenseLab |
+| Switching keeps undo | Yes; switching takes about half a second on the reference site |
 
-Memory rises from about 605 to 660 MB with SenseLab.
+Memory rises from about 605 to 660 MB with the reference site.
 
 What we learned:
 - The experimental infinite canvas is **not needed**. Frames are placed with CSS; pan and zoom are ours (`src/renderer/src/canvas/`).
@@ -124,7 +124,7 @@ Mode switch, frames with names, smooth pan and zoom, fit, active frame, hide fra
 Own overlay, Shift+click, box select, resize handles, distances with `Alt`, duplicate, arrow keys.
 **Done when** a drag is one undo step and works between 10% and 400% zoom.
 
-**Result (16 December 2026): done.** Tests: `tests/select.spec.ts`. SenseLab: a new picture every 10 ms while resizing.
+**Result (16 December 2026): done.** Tests: `tests/select.spec.ts`. Reference site: a new picture every 10 ms while resizing.
 - Outlines, handles and distances are drawn over the canvas (`canvas/overlay.ts`), equally thick at any zoom.
 - The edge follows the mouse, also for centred elements. Edges that could not follow have no handle.
 - Sizes stay real layout: dragging to the full width gives *Fill*, and a box with content gets a *least* height, so
@@ -135,7 +135,7 @@ Own overlay, Shift+click, box select, resize handles, distances with `Alt`, dupl
 
 ### Phase 3: tools and layout dragging (large)
 Frame, Text, Image and Shape tools, drop line, moving between boxes, wrap in stack, group.
-**Done when** the SenseLab research header can be made from an empty page without custom CSS.
+**Done when** the reference site's research header can be made from an empty page without custom CSS.
 
 In four small updates:
 1. **Toolbar with Select and Hand.** Done (17 December 2026), tests: `tests/tools.spec.ts`. The toolbar sits at the
@@ -165,7 +165,7 @@ In four small updates:
    inside text or shared headers and footers. Each is one undo step, also when two come right after each other
    (`editor/undoStep.ts`; drag to reorder and drawing use it too).
 
-**The check** (17 December 2026), on a copy of SenseLab, with the tools and the panel only. What works: the bar
+**The check** (17 December 2026), on a copy of the reference site, with the tools and the panel only. What works: the bar
 (Frame tool; across, centred, 32 gap, wrap, fill width, 88 high, 64 sides, background), the logo (Image tool, 40 ×
 44, show all), the name and group name (Text tool, size, weight, colour), the brand (`Shift+A` twice), the menu
 words (Text tool, 15 px medium, links to pages through the text toolbar), the languages, and the Contact button
@@ -191,7 +191,7 @@ What is missing, as five more small updates before phase 3 is done:
 
 ### Phase 4: free position (medium)
 Free switch, pins, snap guides, align and distribute, stacking order, return to flow on small sizes.
-**Done when** the SenseLab area card photo can be placed by hand and holds at all three sizes.
+**Done when** the reference site's area card photo can be placed by hand and holds at all three sizes.
 
 ### Phase 5: layers (small)
 Rename, lock, drag to reorder, show the hovered element on the canvas, hide per size.
@@ -201,7 +201,7 @@ Reusable pieces with linked copies and own words per copy, built on the symbols 
 short plan first: today styles are copied to every linked element by hand.
 
 ### Phase 7: release (medium)
-Full SenseLab test, help and README, old files, Linux packages. Ships as **beta** in 0.7.0.
+Full reference site test, help and README, old files, Linux packages. Ships as **beta** in 0.7.0.
 
 ## Risks
 
@@ -229,7 +229,7 @@ Milestone 6 continues on `master`; both modes need links, pages and export. Sugg
 - All Simple mode tests stay and run unchanged.
 - New `canvas.spec.ts`: frames, active size, zoom, drag, resize, undo, each at 50% and 100% zoom.
 - Round trip: open, edit in Design mode, save, reopen in Simple mode, export. No leftovers.
-- Speed check on SenseLab and on a page five times as long.
+- Speed check on the reference site and on a page five times as long.
 
 ## Decisions
 
