@@ -94,9 +94,11 @@ test.describe('app', () => {
   const barOn = async (l: Locator) => {
     const bar = win.locator('.gjs-toolbar:visible');
     await expect(bar).toHaveCount(1);
-    const [b, c] = [(await bar.boundingBox())!, await point(l, { x: 1, y: 0 })];
-    expect(Math.abs(b.x + b.width - c.x)).toBeLessThan(4);
-    expect(Math.abs(b.y + b.height - c.y)).toBeLessThan(4);
+    // Placed after the drawing has settled, so wait for it.
+    await expect.poll(async () => {
+      const [b, c] = [(await bar.boundingBox())!, await point(l, { x: 1, y: 0 })];
+      return Math.max(Math.abs(b.x + b.width - c.x), Math.abs(b.y + b.height - c.y));
+    }, { timeout: 2000 }).toBeLessThan(4);
   };
   const allOrders = async () => Promise.all(DEVICES.map(order));
   const sameEverywhere = async (expected: string[]) => {

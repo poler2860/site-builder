@@ -3,7 +3,7 @@ import type { Editor, Page as SitePage } from 'grapesjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pageInLanguage, setTranslationOf } from '../src/renderer/src/project/languages';
-import { closeApp, launch, menu, openTemplate, tempDir, type Launched, exportPage } from './helpers';
+import { closeApp, launch, openTemplate, tempDir, type Launched, exportPage } from './helpers';
 
 // ---- Where a switch goes, without the app ----------------------------------------
 

@@ -70,6 +70,14 @@ test('Desktop shows desktop styles, also in a small window', async () => {
   await shot('8a-small-window.png');
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1500, 950));
   await expect.poll(() => win.evaluate(() => window.innerWidth)).toBeGreaterThan(1300);
+  // The page is fitted to the new size with a short animation; clicks meanwhile can miss.
+  let last = '';
+  await expect.poll(async () => {
+    const now = JSON.stringify(await win.locator('.gjs-frame').boundingBox());
+    const same = now === last;
+    last = now;
+    return same;
+  }, { intervals: [250] }).toBe(true);
 });
 
 test('only fitting sections show', async () => {

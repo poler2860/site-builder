@@ -185,3 +185,23 @@ test('Escape in the link box only closes the box', async () => {
   await expect(tool('Bold')).toBeHidden();
   await expect(text().locator('a')).toHaveCount(0);
 });
+
+test('Update without a change keeps the address and closes the box', async () => {
+  await editWord('team');
+  await tool('Link').click();
+  const box = win.getByLabel('Link address');
+  await box.fill('example.com');
+  await box.press('Enter');
+  await expect(text().locator('a')).toHaveAttribute('href', 'https://example.com');
+  await tool('Link').click();
+  await expect(box).toHaveValue('https://example.com');
+  await win.getByRole('button', { name: 'Update' }).click();
+  await expect(box).toBeHidden();
+  await expect(tool('Bold')).toBeVisible(); // still typing
+  await expect(text().locator('a')).toHaveAttribute('href', 'https://example.com');
+  await expect(text().locator('a')).toHaveText('team');
+  await tool('Link').click();
+  await win.getByRole('button', { name: 'Remove', exact: true }).click();
+  await win.keyboard.press('Escape');
+  await expect(text().locator('a')).toHaveCount(0);
+});

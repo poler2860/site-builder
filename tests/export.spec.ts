@@ -48,7 +48,7 @@ const addPage = async (name: string) => {
 /** Same rule as the dialog: 1 KB = 1000 bytes. */
 const size = (bytes: number) =>
   bytes < 1000 ? `${bytes} bytes` : bytes < 1_000_000 ? `${Math.round(bytes / 1000)} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`;
-const asked = () => app.evaluate(() => (globalThis as Record<string, number>).__asked ?? 0);
+const asked = () => app.evaluate(() => (globalThis as unknown as Record<string, number>).__asked ?? 0);
 const toast = () => win.getByRole('status');
 
 test.beforeAll(async () => {
