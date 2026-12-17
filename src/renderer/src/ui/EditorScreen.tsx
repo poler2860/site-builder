@@ -9,6 +9,10 @@ import { attachTextToolbar, textToolbar } from '../editor/textToolbar';
 import { attachCanvasRuntime, setCanvasPreview } from '../editor/canvasRuntime';
 import { PREVIEW_EVENT, libraryComponents } from '../library/components';
 import { attachSaved } from '../library/saved';
+import { attachSiteInfo } from '../project/siteInfo';
+import { PageSettings } from './PageSettings';
+import { TranslateDialog } from './TranslateDialog';
+import { ExportDialog } from './ExportDialog';
 import { attachTheme, detachTheme } from '../theme/state';
 import { LeftPanel } from '../panels/LeftPanel';
 import { RightPanel } from '../panels/RightPanel';
@@ -44,6 +48,7 @@ export function EditorScreen() {
     attachStyles(editor);
     attachTextToolbar(editor);
     attachSaved(editor, session.data.savedSections);
+    attachSiteInfo(editor, session.data.siteInfo);
     attachCanvasRuntime(editor);
     // Changes after loading mark the project as edited.
     // The page body can be selected (to style it later) but has no move/copy/delete toolbar.
@@ -96,7 +101,7 @@ export function EditorScreen() {
     if (previewing) {
       ed.select();
       ed.runCommand('core:preview');
-      // After every zoom or screen size change the engine starts its select tool again, also in Preview.
+      // After every zoom, screen size or page change the engine starts its select tool again, also in Preview.
       config.defaultCommand = '';
     } else if (ed.Commands.isActive('core:preview')) {
       config.defaultCommand = SELECT_COMMAND;
@@ -125,6 +130,7 @@ export function EditorScreen() {
           </div>
           <WithEditor><RightPanel /></WithEditor>
         </div>
+        <WithEditor><PageSettings /><TranslateDialog /><ExportDialog /></WithEditor>
       </div>
     </GjsEditor>
   );

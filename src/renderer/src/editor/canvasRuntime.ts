@@ -4,6 +4,7 @@
 import type { Component, Editor } from 'grapesjs';
 import { CANVAS_RUNTIME_JS } from '../library/runtime';
 import { useApp } from '../store/app';
+import { languageName, pageLang } from '../project/languages';
 import { readLink } from './pageLinks';
 
 const docs = new Set<Document>();
@@ -32,6 +33,12 @@ export function attachCanvasRuntime(editor: Editor) {
       if (link || (editing && el.closest?.('summary, label'))) e.preventDefault();
     });
   });
+  // The page's language, for spell checking and to mark the current one in a language switch.
+  const setLanguage = () => {
+    const page = editor.Pages.getSelected();
+    for (const doc of docs) if (page && doc.defaultView) doc.documentElement.lang = pageLang(page);
+  };
+  editor.on('canvas:frame:load:body page:select page:update', setLanguage);
   editor.on('component:selected', (c: Component) => editor.Canvas.getFrames().forEach((f) => reveal(c.getEl(f))));
 }
 
@@ -40,14 +47,15 @@ function follow(editor: Editor, href: string) {
   const link = readLink(editor, href);
   const say = useApp.getState().showToast;
   if (link.kind === 'none') return;
-  if (link.kind !== 'page') {
+  if (link.kind !== 'page' && link.kind !== 'language') {
     const what = { web: 'opens', email: 'starts an email to', phone: 'calls' }[link.kind];
     return say(`On your website this ${what} ${link.kind === 'email' ? link.address.split('?')[0] : link.address}`);
   }
-  if (!link.page) return say('This link goes to a page that does not exist.');
+  if (!link.page) return say(link.kind === 'language' ? `There is no page in ${languageName(link.lang)} yet.` : 'This link goes to a page that does not exist.');
+  const section = link.kind === 'page' ? link.section : '';
   const show = (smooth: boolean) => {
     const doc = editor.Canvas.getDocument();
-    const target = link.section ? doc?.getElementById(link.section) : doc?.documentElement;
+    const target = section ? doc?.getElementById(section) : doc?.documentElement;
     target?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
   };
   if (link.page === editor.Pages.getSelected()) return show(true);

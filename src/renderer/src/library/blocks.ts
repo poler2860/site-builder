@@ -382,6 +382,7 @@ const T = {
   cols2: svg(r(10, 12, 48, 40, 0.14, 3) + r(62, 12, 48, 40, 0.14, 3)),
   cols3: svg(r(8, 12, 32, 40, 0.14, 3) + r(44, 12, 32, 40, 0.14, 3) + r(80, 12, 32, 40, 0.14, 3)),
   spacer: svg(`<path d="M60 14 V50 M54 20 L60 14 L66 20 M54 44 L60 50 L66 44" stroke="currentColor" stroke-width="2" fill="none" opacity=".45"/>`),
+  language: svg('<g font-family="sans-serif" font-size="20" text-anchor="middle"><text x="38" y="39" fill="#5b4cf5" font-weight="700">EN</text><text x="82" y="39" fill="currentColor" opacity=".6">ΕΛ</text></g><path d="M60 20v24" stroke="currentColor" opacity=".3"/>'),
   divider: svg(r(12, 31, 96, 2, 0.45, 1)),
   icon: svg('<path d="m60 14 5.6 11.4 12.6 1.8-9.1 8.9 2.1 12.5L60 42.700l-11.200 5.900 2.100-12.500-9.100-8.900 12.600-1.800Z" fill="none" stroke="#5b4cf5" stroke-width="3" stroke-linejoin="round"/>'),
   video: svg(r(22, 8, 76, 48, 0.85, 4, '#1d1d2b') + '<path d="M53 22v20l17-10z" fill="#fff"/>'),
@@ -449,6 +450,11 @@ const ELEMENT_BLOCKS: BlockDef[] = [
   {
     id: 'card', label: 'Card', category: ELEMENTS, thumb: T.card,
     content: styled(`<div class="sb-card" data-gjs-name="Card"><h3 class="sb-card-title">Card title</h3><p class="sb-card-text">A short text about this subject.</p></div>`, '.sb-card-title{margin:0 0 10px 0;}.sb-card-text{margin:0;color:var(--color-muted);}', 'card'),
+  },
+  {
+    id: 'language', label: 'Languages', category: ELEMENTS, thumb: T.language,
+    content: styled(`<div class="sb-lang" data-gjs-name="Language switch">${[['en', 'EN', 'English'], ['el', 'ΕΛ', 'Ελληνικά']].map(([code, short, name]) => `<a href="lang:${code}" lang="${code}" title="${name}" class="sb-lang-link">${short}</a>`).join('')}</div>`,
+      '.sb-lang{display:flex;flex-wrap:wrap;align-items:center;gap:14px;}.sb-lang-link{color:inherit;text-decoration:none;opacity:.7;}.sb-lang-link:hover{opacity:1;text-decoration:underline;}'),
   },
   { id: 'question', label: 'Question', category: ELEMENTS, thumb: T.question, content: styled(question('Your question?'), FAQ_CSS) },
   { id: 'form', label: 'Form', category: ELEMENTS, thumb: T.form, content: styled(form('Send'), '', 'form', 'field') },

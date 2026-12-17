@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { answerSaveDialog, closeApp, launch, menu, openTemplate, tempDir, type Launched } from './helpers';
+import { answerSaveDialog, closeApp, launch, menu, openTemplate, tempDir, type Launched, exportPage } from './helpers';
 import { boxSide, fillStyles, parseFill, splitTop } from '../src/renderer/src/editor/cssValues';
 
 test.describe.configure({ mode: 'serial' });
@@ -34,9 +34,7 @@ async function type(label: string, value: string) {
 const settle = () => win.waitForTimeout(600); // a burst of edits becomes one undo step
 async function exportHtml(name: string) {
   const target = join(work, name);
-  await answerSaveDialog(app, target);
-  await menu(app, 'File', 'Export…');
-  await expect(win.getByRole('status')).toContainText(`Exported ${name}`);
+  await exportPage(app, win, target);
   return readFileSync(target, 'utf8');
 }
 

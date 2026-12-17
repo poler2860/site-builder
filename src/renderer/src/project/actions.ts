@@ -12,13 +12,14 @@ import { finishTyping, flushEdits, isTyping } from '../editor/flush';
 import { withoutMirrors } from '../canvas/frames';
 import { showPageTop } from '../canvas/designMode';
 import { getTheme } from '../theme/state';
+import { getSiteInfo } from './siteInfo';
 
 let busy = false;
 
-/** GrapesJS data plus the site theme and the saved sections. */
+/** GrapesJS data plus the site theme, the saved sections and the site icon. */
 function fullProjectData(editor: Editor) {
   flushEdits();
-  return { ...withoutMirrors(editor.getProjectData()), siteTheme: getTheme(), savedSections: getSaved() };
+  return { ...withoutMirrors(editor.getProjectData()), siteTheme: getTheme(), savedSections: getSaved(), siteInfo: getSiteInfo() };
 }
 
 /** Run one file action at a time (no stacked dialogs). */

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { answerSaveDialog, closeApp, launch, menu, openTemplate, tempDir, type Launched } from './helpers';
+import { answerSaveDialog, closeApp, launch, menu, openTemplate, tempDir, type Launched, exportPage } from './helpers';
 import { parseVideo } from '../src/renderer/src/library/components';
 
 test.describe.configure({ mode: 'serial' });
@@ -43,9 +43,7 @@ async function field(label: string, value: string) {
 }
 async function exportHtml(name: string) {
   const target = join(work, name);
-  await answerSaveDialog(app, target);
-  await menu(app, 'File', 'Export…');
-  await expect(win.getByRole('status')).toContainText(`Exported ${name}`);
+  await exportPage(app, win, target);
   return { target, html: readFileSync(target, 'utf8') };
 }
 /** Open an exported page in a plain window, like a visitor's browser. */

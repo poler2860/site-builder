@@ -1,10 +1,11 @@
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, shell } from 'electron';
 import { existsSync } from 'node:fs';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { IPC, PROJECT_EXT, type AppInfo } from '../shared/ipc';
 import icon from '../../build/icon.png?asset';
+import { registerExportIpc } from './exportIpc';
 import { buildMenu } from './menu';
 import { askUnsaved, registerProjectIpc } from './projectIpc';
 import { clearRecent, getRecent, onRecentChange } from './recent';
@@ -219,19 +220,8 @@ ipcMain.handle(IPC.openExternal, async (_e, url: string) => {
   if (isSafeExternal(url)) await shell.openExternal(url);
 });
 
-ipcMain.handle(IPC.saveTextFile, async (e, defaultName: string, content: string) => {
-  const win = BrowserWindow.fromWebContents(e.sender);
-  const opts = {
-    defaultPath: join(app.getPath('documents'), String(defaultName).replace(/[\\/]/g, '-')),
-    filters: [{ name: 'Web page', extensions: ['html'] }],
-  };
-  const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts);
-  if (res.canceled || !res.filePath) return null;
-  await writeFile(res.filePath, String(content), 'utf8');
-  return res.filePath;
-});
-
 registerProjectIpc();
+registerExportIpc();
 
 // Bundled fonts: resources/fonts in development, <app>/resources/fonts when installed.
 const fontsDir = app.isPackaged ? join(process.resourcesPath, 'fonts') : join(app.getAppPath(), 'resources', 'fonts');
