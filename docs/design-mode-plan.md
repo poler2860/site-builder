@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 2 done**. Next: the rest of milestone 6, then phase 3. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0.
+Status: **phases 0 to 2 done, phase 3 in progress** (toolbar with Select and Hand done). Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0.
 
 ## Goal
 
@@ -136,6 +136,15 @@ Own overlay, Shift+click, box select, resize handles, distances with `Alt`, dupl
 ### Phase 3: tools and layout dragging (large)
 Frame, Text, Image and Shape tools, drop line, moving between boxes, wrap in stack, group.
 **Done when** the SenseLab research header can be made from an empty page without custom CSS.
+
+In four small updates:
+1. **Toolbar with Select and Hand.** Done (17 December 2026), tests: `tests/tools.spec.ts`. The toolbar sits at the
+   bottom of the canvas. `V` and `H` pick a tool from anywhere but never while typing; Space is the Hand tool for as
+   long as it is held. With Hand, a drag anywhere moves the canvas and nothing gets selected. Design mode always
+   starts with Select. The engine's small toolbar stays until update 2 can move elements.
+2. **Drag to reorder:** a drop line inside a stack and into other boxes; replaces the engine's toolbar.
+3. **Drawing tools:** Frame (a stack), Text, Image, Shape (rectangle, ellipse); `F`, `T`, `R`, `O`.
+4. **Wrap and group:** `Shift+A` wraps the selection in a stack, `Ctrl+G` groups.
 
 ### Phase 4: free position (medium)
 Free switch, pins, snap guides, align and distribute, stacking order, return to flow on small sizes.

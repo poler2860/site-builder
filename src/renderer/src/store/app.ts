@@ -10,6 +10,8 @@ export type RightTab = 'design' | 'site';
 /** Simple: one screen size at a time. Design: all sizes side by side (trial). */
 export type EditorMode = 'simple' | 'design';
 export type DeviceId = 'desktop' | 'tablet' | 'mobile';
+/** Design mode tools: what a drag on the canvas does. */
+export type DesignTool = 'select' | 'hand';
 
 /** One open project. A new session (new id) remounts the editor. */
 export interface EditorSession {
@@ -34,6 +36,7 @@ interface AppState {
   designTrial: boolean;
   /** Screen sizes not shown in Design mode. */
   hiddenFrames: DeviceId[];
+  tool: DesignTool;
   device: DeviceId;
   zoom: number; // percent
   previewing: boolean;
@@ -53,6 +56,7 @@ interface AppState {
   setInsertTab(tab: InsertTab): void;
   setRightTab(tab: RightTab): void;
   setMode(mode: EditorMode): void;
+  setTool(tool: DesignTool): void;
   allowDesignMode(on: boolean): void;
   showFrame(device: DeviceId, on: boolean): void;
   setDevice(device: DeviceId): void;
@@ -80,6 +84,7 @@ export const useApp = create<AppState>((set) => ({
   mode: 'simple',
   designTrial: false,
   hiddenFrames: readViewPrefs().hiddenFrames,
+  tool: 'select',
   device: 'desktop',
   zoom: 100,
   previewing: false,
@@ -98,6 +103,7 @@ export const useApp = create<AppState>((set) => ({
       dirty: !!p.restored,
       changes: 0,
       mode: s.designTrial ? readViewPrefs().mode : 'simple',
+      tool: 'select',
       device: 'desktop',
       zoom: 100,
       previewing: false,
@@ -115,6 +121,7 @@ export const useApp = create<AppState>((set) => ({
     saveViewPrefs({ mode });
     set({ mode });
   },
+  setTool: (tool) => set({ tool }),
   allowDesignMode: (on) => set({ designTrial: on, mode: on ? readViewPrefs().mode : 'simple' }),
   showFrame: (device, on) =>
     set((s) => {

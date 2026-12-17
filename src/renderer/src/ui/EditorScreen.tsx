@@ -18,6 +18,7 @@ import { LeftPanel } from '../panels/LeftPanel';
 import { RightPanel } from '../panels/RightPanel';
 import { CanvasOverlay } from '../canvas/CanvasOverlay';
 import { FrameLabels } from '../canvas/FrameLabels';
+import { DesignTools } from '../canvas/DesignTools';
 import { startDesignMode, stopDesignMode } from '../canvas/designMode';
 import { useApp } from '../store/app';
 import { TopBar } from './TopBar';
@@ -126,6 +127,7 @@ export function EditorScreen() {
             <Canvas />
             {design && <CanvasOverlay />}
             {design && <FrameLabels />}
+            {design && <DesignTools />}
             {!previewing && <CanvasHint />}
           </div>
           <WithEditor><RightPanel /></WithEditor>
