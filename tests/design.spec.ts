@@ -240,6 +240,48 @@ test('border, corners, shadow and opacity', async () => {
   expect(await css('.sb-header', 'border-top-width')).toBe('0px');
 });
 
+test('border sides: a line on one side only, the others follow it when turned back on', async () => {
+  const side = (name: string) => win.getByRole('group', { name: 'Border sides' }).getByRole('button', { name: `Line on the ${name}` });
+  // The header already has a line along the bottom only.
+  await select('.sb-header');
+  for (const [name, on] of [['top', 'false'], ['right', 'false'], ['bottom', 'true'], ['left', 'false']]) await expect(side(name)).toHaveAttribute('aria-pressed', on);
+  // The button from the last test has a dashed line all round; keep the bottom one only.
+  await select('.sb-cta');
+  for (const name of ['top', 'right', 'bottom', 'left']) await expect(side(name)).toHaveAttribute('aria-pressed', 'true');
+  for (const name of ['top', 'right', 'left']) await side(name).click();
+  await expect.poll(() => css('.sb-cta', 'border-top-width')).toBe('0px');
+  expect(await css('.sb-cta', 'border-left-width')).toBe('0px');
+  expect(await css('.sb-cta', 'border-right-width')).toBe('0px');
+  expect(await css('.sb-cta', 'border-bottom-style')).toBe('dashed');
+  await expect(side('bottom')).toHaveAttribute('aria-pressed', 'true');
+  await expect(side('top')).toHaveAttribute('aria-pressed', 'false');
+  await win.getByRole('region', { name: 'Border and corners' }).scrollIntoViewIfNeeded();
+  await shot('border-sides.png');
+  // Thickness and line change the bottom only.
+  await type('Border thickness', '2');
+  await expect.poll(async () => Math.round(parseFloat(await css('.sb-cta', 'border-bottom-width')))).toBe(2);
+  expect(await css('.sb-cta', 'border-top-width')).toBe('0px');
+  await win.getByRole('group', { name: 'Border line' }).getByRole('button', { name: 'Solid' }).click();
+  await expect.poll(() => css('.sb-cta', 'border-bottom-style')).toBe('solid');
+  expect(await css('.sb-cta', 'border-top-style')).toBe('none');
+  // Turned back on, a side gets the same line, thickness and colour.
+  await side('top').click();
+  await expect.poll(() => css('.sb-cta', 'border-top-style')).toBe('solid');
+  expect(await css('.sb-cta', 'border-top-width')).toBe(await css('.sb-cta', 'border-bottom-width'));
+  expect(await css('.sb-cta', 'border-top-color')).toBe(await css('.sb-cta', 'border-bottom-color'));
+  // One undo step each.
+  await win.keyboard.press('Control+z');
+  await expect.poll(() => css('.sb-cta', 'border-top-width')).toBe('0px');
+  // The last side off is no line at all.
+  await side('bottom').click();
+  await expect.poll(() => css('.sb-cta', 'border-bottom-width')).toBe('0px');
+  await expect(win.getByRole('group', { name: 'Border line' }).getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(win.getByRole('group', { name: 'Border sides' })).toHaveCount(0);
+  // A new line goes all round again.
+  await win.getByRole('group', { name: 'Border line' }).getByRole('button', { name: 'Solid' }).click();
+  for (const name of ['top', 'right', 'bottom', 'left']) await expect(side(name)).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('a font picked for one element is loaded and embedded in the export', async () => {
   await select('h1');
   await win.getByRole('button', { name: 'Font', exact: true }).click();
