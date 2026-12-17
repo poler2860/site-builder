@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import type { Editor, Page } from 'grapesjs';
-import { FileArchive } from 'lucide-react';
+import { CheckCircle2, FileArchive, FileText, Image, Link2 } from 'lucide-react';
 import type { ExportFile } from '@shared/ipc';
 import { useEditorEvents } from '../editor/hooks';
+import { checkPages, fixFor, groupProblems, showPlace, type CheckKind, type ProblemGroup } from '../export/checks';
 import { buildExportFile, fileBytes, formatSize, writeExport } from '../export/exportPage';
 import { useApp } from '../store/app';
 import { Tip } from './Tip';
@@ -60,6 +61,9 @@ function Form() {
   );
   const ready = chosen.every((p) => files[p.getId()]);
   const total = chosen.reduce((n, p) => n + (files[p.getId()] ? fileBytes(files[p.getId()].content) : 0), 0);
+
+  const chosenKey = chosen.map((p) => p.getId()).join(' ');
+  const problems = useMemo(() => groupProblems(checkPages(editor, chosen)), [editor, chosenKey]);
 
   const toggle = (p: Page, on: boolean) => {
     const next = new Set(choice === 'some' ? some : chosen.map((c) => c.getId()));
@@ -121,8 +125,9 @@ function Form() {
           : `${chosen.length} ${chosen.length === 1 ? 'file' : 'files'}${ready ? `, ${formatSize(total)} in all` : ''}`}
       </p>
       {chosen.length > 0 && chosen.length < pages.length && (
-        <p className="field-hint">Links to pages you leave out only work if those pages are already in the folder.</p>
+        <p className="field-hint export-left-out">Links to pages you leave out only work if those pages are already in the folder.</p>
       )}
+      {chosen.length > 0 && <Checks groups={problems} pages={pages.length} />}
       {error && <p className="export-error" role="alert">{error}</p>}
       <div className="dialog-actions">
         <Dialog.Close asChild><button type="button" className="btn">Cancel</button></Dialog.Close>
@@ -136,5 +141,52 @@ function Form() {
         </button>
       </div>
     </form>
+  );
+}
+
+const KIND_ICON: Record<CheckKind, typeof Link2> = { link: Link2, form: FileText, picture: Image };
+
+const list = (names: string[]) =>
+  names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
+/** Where a problem is: "On Home and About us · 4 times". */
+function where(g: ProblemGroup, pageCount: number) {
+  const pages = [...new Set(g.places.map((p) => p.page))];
+  const names = pages.length > 1 && pages.length === pageCount ? 'every page' : list(pages.map((p) => `“${p.getName() || 'Page'}”`));
+  return `On ${names}${g.places.length > pages.length ? ` · ${g.places.length} times` : ''}`;
+}
+
+/** Things visitors would notice. Warnings only: exporting still works. */
+function Checks({ groups, pages }: { groups: ProblemGroup[]; pages: number }) {
+  const editor = useEditorEvents('page');
+  if (!groups.length)
+    return <p className="export-ok"><CheckCircle2 size={15} /> No problems found: links, forms and pictures are ready.</p>;
+  const count = groups.reduce((n, g) => n + g.places.length, 0);
+  const show = (g: ProblemGroup) => {
+    const app = useApp.getState();
+    app.setExportOpen(false);
+    app.setRightTab('design'); // where it is fixed
+    showPlace(editor, g.places[0].page, g.places[0].comp);
+  };
+  return (
+    <section className="export-checks" aria-label="Things to check">
+      <h3>{count === 1 ? '1 thing to check' : `${count} things to check`}</h3>
+      <p className="field-hint">Visitors would notice these. You can still export.</p>
+      <ul>
+        {groups.map((g) => {
+          const Icon = KIND_ICON[g.kind];
+          return (
+            <li key={`${g.kind} ${g.message}`}>
+              <Icon size={15} aria-hidden />
+              <div>
+                <span className="export-problem">{g.message}</span>
+                <span className="export-where">{where(g, pages)}. {fixFor(g.kind, g.message)}</span>
+              </div>
+              <button type="button" className="btn small" onClick={() => show(g)} aria-label={`Show: ${g.message}`}>Show</button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

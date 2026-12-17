@@ -549,3 +549,14 @@ button.swatch:hover { transform: scale(1.08); }
 .export-size { text-align: right; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .export-error { margin: 12px 0 0; padding: 8px 12px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); font-size: var(--fs-sm); }
 .export-total { margin: 10px 0 4px; font-size: var(--fs-sm); color: var(--text-muted); }
+.export-ok { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.export-ok svg { color: var(--success); flex: none; }
+.export-checks { margin-top: 14px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--warning) 45%, var(--border)); border-radius: var(--radius); background: color-mix(in srgb, var(--warning) 7%, transparent); }
+.export-checks h3 { margin: 0 0 2px; font-size: var(--fs); }
+.export-checks ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; max-height: 220px; overflow-y: auto; }
+.export-checks li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+.export-checks li > svg { margin-top: 2px; color: var(--warning); }
+.export-checks li > div { display: grid; gap: 2px; }
+.export-problem { overflow-wrap: anywhere; }
+.export-where { font-size: var(--fs-sm); color: var(--text-muted); }
+.btn.small { height: 26px; padding: 0 10px; font-size: var(--fs-sm); }
