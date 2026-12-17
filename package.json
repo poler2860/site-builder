@@ -1,7 +1,7 @@
 {
   "name": "site-builder",
   "productName": "Site Builder",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Visual website editor that exports single-file HTML pages",
   "main": "./out/main/index.js",
   "private": true,
