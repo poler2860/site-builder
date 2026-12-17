@@ -4,6 +4,7 @@ import type { MenuCommand } from '@shared/ipc';
 import { getEditor } from './editor/instance';
 import { openExport } from './export/exportPage';
 import { duplicate } from './canvas/arrange';
+import { group, ungroup, wrapInStack } from './canvas/wrap';
 import { flushEdits, isTyping as isTypingOnPage } from './editor/flush';
 import { platform } from './platform';
 import { useApp } from './store/app';
@@ -37,6 +38,9 @@ function runCommand(command: MenuCommand) {
     case 'undo': flushEdits(); editor.UndoManager.undo(); break;
     case 'redo': flushEdits(); editor.UndoManager.redo(); break;
     case 'duplicate': if (!s.previewing) duplicate(editor); break;
+    case 'wrap-stack': if (!s.previewing) wrapInStack(editor); break;
+    case 'group': if (!s.previewing) group(editor); break;
+    case 'ungroup': if (!s.previewing) ungroup(editor); break;
     case 'zoom-in': zoomStep(1); break;
     case 'zoom-out': zoomStep(-1); break;
     case 'zoom-100': s.setZoom(100); break;
@@ -99,6 +103,7 @@ export default function App() {
       if (e.shiftKey && !mod && !e.altKey && editor && !isTyping(document.activeElement) && !isTypingOnPage(editor)) {
         if (e.code === 'Digit1') return runCommand('zoom-fit');
         if (e.code === 'Digit2') return runCommand('zoom-selection');
+        if (e.code === 'KeyA' && s.mode === 'design') { e.preventDefault(); return runCommand('wrap-stack'); }
       }
       if (!mod || isTyping(document.activeElement)) return;
       if (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y') flushEdits(); // the editor's own undo key follows
@@ -106,6 +111,7 @@ export default function App() {
       else if (e.key === '-') { e.preventDefault(); runCommand('zoom-out'); }
       else if (e.key.toLowerCase() === 'd' && !e.shiftKey && editor && !isTypingOnPage(editor)) { e.preventDefault(); runCommand('duplicate'); }
       else if (e.key === '0') { e.preventDefault(); runCommand('zoom-100'); }
+      else if (e.code === 'KeyG' && !e.altKey && editor && !isTypingOnPage(editor)) { e.preventDefault(); runCommand(e.shiftKey ? 'ungroup' : 'group'); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 2 done, phase 3 in progress** (toolbar, drag to reorder and drawing tools done). Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0.
+Status: **phases 0 to 2 done; all four updates of phase 3 done**, its check (the SenseLab header from an empty page) is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0.
 
 ## Goal
 
@@ -155,7 +155,14 @@ In four small updates:
    inside the box drawn in), at the drawn size, never wider than its box. A click gives a usual size; Text then
    starts typing with its word selected, and a drawn width makes it wrap there. The new element is selected and the
    tool goes back to Select. Escape cancels a drawing, and puts the tool away. One undo step each.
-4. **Wrap and group:** `Shift+A` wraps the selection in a stack, `Ctrl+G` groups.
+4. **Wrap and group.** Done (17 December 2026), tests: `tests/wrap.spec.ts`, rules in `canvas/wrapRules.ts`.
+   `Shift+A` wraps the selection in a stack that runs the way the elements already sit (side by side or under each
+   other) with the gap measured between them; side by side, each keeps about its width and they go under each other
+   when a phone is too narrow. `Ctrl+G` groups: the group lays out its elements the way their old box did, read from
+   each size's own frame, so nothing moves at any size (in a grid it takes as many columns as they did).
+   `Ctrl+Shift+G` ungroups, in place. Also in the Edit menu. Only in Design mode, only elements of one box, not
+   inside text or shared headers and footers. Each is one undo step, also when two come right after each other
+   (`editor/undoStep.ts`; drag to reorder and drawing use it too).
 
 ### Phase 4: free position (medium)
 Free switch, pins, snap guides, align and distribute, stacking order, return to flow on small sizes.

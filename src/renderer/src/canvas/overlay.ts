@@ -16,6 +16,7 @@ import { canResize, handlesFor, measureEdges, startResize, type Handle } from '.
 import { componentAt, findDrop, type Drop } from './reorder';
 import { drawnElement, isDrawTool, type DrawTool } from './draw';
 import { flushEdits } from '../editor/flush';
+import { asOneStep } from '../editor/undoStep';
 
 const HANDLES: Handle[] = ['n', 'e', 's', 'w', 'nw', 'ne', 'sw', 'se']; // corners last: on top
 
@@ -332,7 +333,7 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
       area.removeAttribute('data-moving');
       if (!cancel && drop && !drop.same) {
         flushEdits();
-        comp.move(drop.parent, { at: drop.index });
+        asOneStep(editor, () => comp.move(drop.parent, { at: drop.index }));
         editor.select(comp);
       }
       // Letting go must not select what is under the mouse.
@@ -396,7 +397,7 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
       if (cancel || !done?.drop) return;
       flushEdits();
       const { parent, index } = done.drop;
-      const made = [parent.components().add(drawnElement(tool, done.box), { at: index }) as unknown as Component | Component[]].flat()[0];
+      const made = asOneStep(editor, () => [parent.components().add(drawnElement(tool, done.box), { at: index }) as unknown as Component | Component[]].flat()[0]);
       if (!made) return;
       editor.select(made);
       useApp.getState().setTool('select'); // one element at a time, as in other design tools
