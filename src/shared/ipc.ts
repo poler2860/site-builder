@@ -83,6 +83,15 @@ export interface AutosaveRequest {
   data: ProjectData;
 }
 
+/** One exported page: a file name like "index.html" and its HTML. */
+export interface ExportFile {
+  name: string;
+  content: string;
+}
+
+/** null means the user cancelled. */
+export type ExportResult = { ok: true; folder: string; written: string[] } | { ok: false; error: string } | null;
+
 export type UnsavedChoice = 'save' | 'discard' | 'cancel';
 
 /** The only API the renderer can use to reach the operating system. */
@@ -92,8 +101,8 @@ export interface PlatformAPI {
   setWindowTitle(projectName: string, dirty: boolean): void;
   /** Open http(s)/mailto links in the default browser. */
   openExternal(url: string): Promise<void>;
-  /** Save text content via a native "Save as" dialog. Returns the chosen path or null. */
-  saveTextFile(defaultName: string, content: string): Promise<string | null>;
+  /** Ask for a folder (and before replacing files), then write the pages there. */
+  exportFiles(files: ExportFile[]): Promise<ExportResult>;
   /** Subscribe to native menu commands. Returns an unsubscribe function. */
   onMenuCommand(handler: (command: MenuCommand) => void): () => void;
 
@@ -133,7 +142,7 @@ export const IPC = {
   getAppInfo: 'app:get-info',
   setWindowTitle: 'window:set-title',
   openExternal: 'shell:open-external',
-  saveTextFile: 'file:save-text',
+  exportFiles: 'export:files',
   menuCommand: 'menu:command',
   openProject: 'project:open',
   openProjectPath: 'project:open-path',

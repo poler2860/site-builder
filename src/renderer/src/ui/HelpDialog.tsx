@@ -20,7 +20,7 @@ export function HelpDialog() {
             <li><MonitorSmartphone size={18} /><span><b>Screen sizes:</b> switch between Desktop, Tablet and Mobile at the top. Changes made on Tablet or Mobile stay on that size and below; a dot marks them, and clicking it resets them.</span></li>
             <li><Copy size={18} /><span><b>Same header everywhere:</b> select a header or footer and choose <b>Use this header on every page</b>. <b>Save to My sections</b> keeps any section for reuse.</span></li>
             <li><Undo2 size={18} /><span><b>Undo:</b> <span className="kbd">{modKey}+Z</span>, redo: <span className="kbd">{modKey}+Shift+Z</span>.</span></li>
-            <li><Download size={18} /><span><b>Export</b> (top right) saves the page as one HTML file, ready to upload.</span></li>
+            <li><Download size={18} /><span><b>Export</b> (top right) saves this page or all pages to a folder, one HTML file each, ready to upload.</span></li>
           </ul>
           <div className="dialog-actions">
             <Dialog.Close asChild><button className="btn primary">Got it</button></Dialog.Close>

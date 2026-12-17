@@ -1,7 +1,7 @@
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { closeApp, launch, tempDir } from './helpers';
+import { answerFolderDialog, closeApp, launch, tempDir } from './helpers';
 
 // Runs the built app (npm run build first).
 let app: ElectronApplication;
@@ -60,10 +60,9 @@ test('devices and preview', async () => {
 test('export writes one self-contained HTML file', async () => {
   const dir = tempDir('export');
   const target = join(dir, 'index.html');
-  await app.evaluate(({ dialog }, filePath) => {
-    dialog.showSaveDialog = (async () => ({ canceled: false, filePath })) as typeof dialog.showSaveDialog;
-  }, target);
-  await win.getByRole('button', { name: 'Export' }).click();
+  await answerFolderDialog(app, dir);
+  await win.getByRole('button', { name: 'Export…' }).click();
+  await win.getByRole('dialog', { name: 'Export' }).getByRole('button', { name: 'Choose folder and export' }).click();
   await expect(win.getByRole('status')).toContainText('Exported index.html');
   const html = readFileSync(target, 'utf8');
   expect(html).toMatch(/^<!DOCTYPE html>/);
