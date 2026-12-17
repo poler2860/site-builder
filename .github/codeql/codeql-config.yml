@@ -1,0 +1,5 @@
+# What code scanning looks at.
+name: Site Builder
+paths-ignore:
+  # The first prototype, built into one file with its libraries inside. Its own code (prototype-v1/src) is still scanned.
+  - prototype-v1/dist
