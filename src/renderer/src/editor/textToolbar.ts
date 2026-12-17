@@ -96,7 +96,8 @@ function openLinkForm(editor: Editor, rte: Rte) {
   form.onsubmit = (e) => {
     e.preventDefault();
     // Not changed: keep what is stored, as "lang:el" shows as the file name it goes to from this page.
-    const href = stored && input.value === shown ? stored : typedHref(editor, input.value);
+    if (link && stored && input.value === shown) return backToText();
+    const href = typedHref(editor, input.value);
     if (!href) {
       input.setAttribute('aria-invalid', 'true');
       return useApp.getState().showToast('Type an address like example.com or name@example.com.');
