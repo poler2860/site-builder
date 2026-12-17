@@ -32,7 +32,7 @@ with all CSS and JavaScript inside it, ready to upload to Canva.
 - Big photos are shrunk automatically when you add them, so pages stay small.
 - Pages use Google Fonts when you pick one of the fonts Inter, Poppins, Montserrat, Roboto, Open Sans, Lora or Playfair Display. Visitors' browsers load them from Google. Pick Arial, Georgia, Times New Roman, Courier New or System default for a page with no outside requests at all.
 - Contact forms cannot send anything by themselves (no server). Select the form, open the gear panel, and set **Action** to a form service address (for example Formspree).
-- **Import HTML** (hover the icons in the toolbar above the page to find it) replaces the current page with pasted HTML. A developer can use it to bring in pages converted from Figma.
+- **Import HTML** (hover the icons in the toolbar above the page to find it) replaces the current page with pasted HTML. A developer can use it to bring in pages converted from a design tool.
 
 ## For maintainers
 

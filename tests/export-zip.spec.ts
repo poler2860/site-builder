@@ -9,7 +9,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.describe('rules', () => {
   test('the zip is named after the site', () => {
-    expect(zipFileName('SenseLab')).toBe('SenseLab.zip');
+    expect(zipFileName('Bakery')).toBe('Bakery.zip');
     expect(zipFileName('Εργαστήριο Αισθήσεων')).toBe('Εργαστήριο Αισθήσεων.zip');
     expect(zipFileName('Club site.zip')).toBe('Club site.zip');
     expect(zipFileName('a/b\\c:d*e?"f"<g>|h')).toBe('a-b-c-d-e-f-g-h.zip');

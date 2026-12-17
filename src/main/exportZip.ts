@@ -10,6 +10,6 @@ export function zipPages(files: ExportFile[]) {
   return zipSync(entries, { level: 9 });
 }
 
-/** "SenseLab" → "SenseLab.zip"; characters files cannot have become "-". */
+/** "My site" → "My site.zip"; characters files cannot have become "-". */
 export const zipFileName = (name: unknown) =>
   (String(name ?? '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').replace(/\.zip$/i, '').trim().replace(/^\.+/, '') || 'Website') + '.zip';
