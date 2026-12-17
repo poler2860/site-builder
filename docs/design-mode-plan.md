@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 2 done; all four updates of phase 3 done**. Its check (the reference site's header from an empty page) found five things missing, listed under phase 3 as updates 5 to 9; they are next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 2 done; all four updates of phase 3 done**. Its check (the reference site's header from an empty page) found five things missing, listed under phase 3 as updates 5 to 9; update 5 is done, 6 is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -179,8 +179,10 @@ fixed on its own branch:
 - Drawing on an empty page did nothing, as there was no element under the mouse. Now it goes on the page.
 
 What is missing, as five more small updates before phase 3 is done:
-5. **A line on one side.** The border has a line on all sides or none; the header needs one along the bottom, and
-   the chosen language one under it.
+5. **A line on one side.** Done (17 December 2026), tests: `tests/design.spec.ts`. Under Border and corners, Sides
+   has four buttons, one for each side, shown once there is a line. A side turned on gets the same line, thickness
+   and colour as the others; the last side turned off is the same as None. A new line goes all round. Each is one
+   undo step.
 6. **Hide on a screen size.** The group name and the Contact button are hidden on phones.
 7. **Links that look like the menu.** A link in text is always in the link colour and underlined; the menu needs the
    text colour, no line, and the main colour when pointed at. Also a box (the brand) as a link.

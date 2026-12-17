@@ -219,6 +219,15 @@ export function Border() {
       : set({ ...each('style', v), ...each('width', '1px'), ...each('color', 'var(--color-border)') }, true);
   const color = edge ? snap.declared(`border-${edge}-color`, 'border-color') ?? colorOf(snap.declared(`border-${edge}`, 'border')) : undefined;
   const radius = snap.declared('border-radius');
+  // A side on gets the same line as the others; off, it has none. The last side off is the same as None.
+  const toggleSide = (side: string) =>
+    visible.includes(side)
+      ? set({ [`border-${side}-style`]: 'none' }, true)
+      : set({
+        [`border-${side}-style`]: line,
+        [`border-${side}-width`]: `${width}px`,
+        [`border-${side}-color`]: color ?? c!.getPropertyValue(`border-${edge}-color`),
+      }, true);
   return (
     <Section title="Border and corners">
       <StyleRow label="Line" props={all('style')} stacked>
@@ -227,6 +236,15 @@ export function Border() {
       </StyleRow>
       {edge && (
         <>
+          <StyleRow label="Sides" props={all('style')}>
+            <div className="segmented full border-sides" role="group" aria-label="Border sides">
+              {EDGES.map((side) => (
+                <button key={side} type="button" aria-pressed={visible.includes(side)} title={`Line on the ${side}`} aria-label={`Line on the ${side}`} onClick={() => toggleSide(side)}>
+                  <SideIcon side={side} />
+                </button>
+              ))}
+            </div>
+          </StyleRow>
           <StyleRow label="Thickness" props={all('width')}>
             <NumberInput label="Border thickness" value={width} min={0.5} max={60} step={0.5} unit="px" onChange={(v) => set(each('width', `${v}px`))} />
           </StyleRow>
@@ -242,6 +260,18 @@ export function Border() {
         </div>
       </StyleRow>
     </Section>
+  );
+}
+
+/** A square with one side drawn strong: which side of the box has a line. */
+function SideIcon({ side }: { side: string }) {
+  const lines: Record<string, [number, number, number, number]> = { top: [3, 3, 13, 3], right: [13, 3, 13, 13], bottom: [3, 13, 13, 13], left: [3, 3, 3, 13] };
+  const [x1, y1, x2, y2] = lines[side];
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <rect x="3" y="3" width="10" height="10" fill="none" stroke="currentColor" strokeOpacity="0.3" strokeDasharray="2 2" />
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
   );
 }
 
