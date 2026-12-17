@@ -1,5 +1,6 @@
 // Text, Fill, Border and corners, Shadow and opacity, Effects.
 
+import { hasPlainLinks, holdsLinks, plainFrom, setPlainLinks } from '../../editor/linkLook';
 import { elementOf } from '../../canvas/frames';
 import { useRef } from 'react';
 import { AlignCenter, AlignJustify, AlignLeft, AlignRight, ImagePlus } from 'lucide-react';
@@ -13,7 +14,7 @@ import { FONTS, fontById } from '../../theme/fonts';
 import { TEXT_KEYS, TEXT_LABELS, type TextKey } from '../../theme/model';
 import { useTheme } from '../../theme/state';
 import { FontPicker, WEIGHT_NAMES, fontWeights } from '../../ui/FontPicker';
-import { NumberInput, Segmented, Slider } from '../../ui/controls';
+import { NumberInput, Row, Segmented, Slider } from '../../ui/controls';
 import { Section, StyleRow, useDesign } from './context';
 import { SmartColor } from './SmartColor';
 
@@ -102,7 +103,23 @@ export function Text({ container }: { container: boolean }) {
             { value: 'right', label: <AlignRight size={14} />, title: 'Right' }, { value: 'justify', label: <AlignJustify size={14} />, title: 'Both edges' },
           ]} />
       </StyleRow>
+      <LinksLook />
     </Section>
+  );
+}
+
+/** Links underlined in the link colour (the usual), or plain: like the words around them, as in a menu. */
+function LinksLook() {
+  const { editor, comp } = useDesign();
+  if (!holdsLinks(comp)) return null;
+  const own = hasPlainLinks(comp);
+  const from = own ? undefined : plainFrom(comp);
+  if (from) return <Row label="Links"><span className="ctl-note">Plain, as set on the box around it</span></Row>;
+  return (
+    <Row label="Links" hint="Plain links have the text colour and no line, and the main colour when pointed at">
+      <Segmented<'line' | 'plain'> label="Links" value={own ? 'plain' : 'line'} onChange={(v) => setPlainLinks(editor, comp, v === 'plain')}
+        options={[{ value: 'line', label: 'Underlined' }, { value: 'plain', label: 'Plain' }]} />
+    </Row>
   );
 }
 

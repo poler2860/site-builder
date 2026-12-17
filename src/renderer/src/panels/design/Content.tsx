@@ -5,6 +5,8 @@ import { ImagePlus } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import type { Component } from 'grapesjs';
 import { cleanLink } from '../../editor/links';
+import { boxLinkProblem, isBoxLink, toBox, toBoxLink } from '../../editor/linkLook';
+import { asOneStep } from '../../editor/undoStep';
 import { LANGUAGES, languageName, pageLang, translationsOf } from '../../project/languages';
 import { anchorOf, languageHref, pageHref, readLink, sectionsOf, type Link } from '../../editor/pageLinks';
 import { CONTROLS } from '../../library/blocks';
@@ -28,7 +30,9 @@ export function Content() {
   // A button's icon, or words inside a link: the link's settings show for them too.
   let link: Component | undefined = comp;
   while (link && link.get('tagName') !== 'a') link = link.parent();
-  return <>{link && <LinkContent key={link.cid} link={link} />}<SpecialContent /></>;
+  // A box can be made into a link (a card, a logo with its name), unless it holds links or buttons.
+  const box = !link && !boxLinkProblem(comp) ? comp : undefined;
+  return <>{(link ?? box) && <LinkContent key={(link ?? box)!.cid} link={(link ?? box)!} />}<SpecialContent /></>;
 }
 
 // ---- Link --------------------------------------------------------------------------
@@ -54,14 +58,16 @@ function LinkContent({ link: comp }: { link: Component }) {
   const ownLang = here ? pageLang(here) : 'en';
   // The languages of this site first.
   const languages = [...new Set([...pages.map(pageLang), ...(link.kind === 'language' ? [link.lang] : []), 'el', 'en', ...LANGUAGES])];
-  const go = (to: string) => {
+  const isLink = comp.get('tagName') === 'a';
+  const go = (to: string) => asOneStep(editor, () => {
+    if (!isLink) toBoxLink(comp);
     const { target, rel, ...rest } = comp.getAttributes({ noClass: true, noStyle: true }) as Record<string, string>;
     // An email or phone link has no tab to open.
     comp.setAttributes({ ...rest, ...(/^(mailto|tel):/.test(to) ? {} : { ...(target && { target }), ...(rel && { rel }) }), href: to });
-  };
+  });
   const choose = (next: Link['kind']) => {
     if (next === link.kind) return setPicked(null);
-    if (next === 'none') return void comp.removeAttributes(['href', 'target', 'rel']);
+    if (next === 'none') return void asOneStep(editor, () => (isBoxLink(comp) ? toBox(comp) : comp.removeAttributes(['href', 'target', 'rel'])));
     if (next === 'page') return go(pageHref(pages[0]));
     if (next === 'language') return go(languageHref(languages.find((l) => l !== ownLang)!));
     setPicked({ kind: next, href: text(attrsOf(comp).href) }); // read now: the panel may be a moment behind
@@ -124,7 +130,7 @@ function LinkContent({ link: comp }: { link: Component }) {
             onChange={(on) => (on ? comp.addAttributes({ target: '_blank', rel: 'noopener' }) : comp.removeAttributes(['target', 'rel']))} />
         </Row>
       )}
-      {kind === 'none' && <p className="panel-note tight">Clicking it does nothing yet.</p>}
+      {kind === 'none' && <p className="panel-note tight">{isLink ? 'Clicking it does nothing yet.' : 'Pick where it goes to make the whole box a link.'}</p>}
     </Section>
   );
 }
