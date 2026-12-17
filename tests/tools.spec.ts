@@ -229,6 +229,23 @@ test('Design mode starts with Select again; Simple mode is untouched', async () 
   await expect(area()).not.toHaveAttribute('data-pan', '');
 });
 
+
+test('Escape finishes typing in any frame, and all sizes show the words', async () => {
+  const before = (await title('desktop').innerText()).trim();
+  const at = await titleAt('tablet');
+  await win.mouse.dblclick(at.x, at.y);
+  await win.waitForTimeout(300);
+  await win.keyboard.press('Control+A');
+  await win.keyboard.type('Escaped');
+  await win.keyboard.press('Escape');
+  await expect(frame('tablet').locator('h1').first()).not.toHaveAttribute('contenteditable', 'true');
+  for (const d of ['desktop', 'tablet', 'mobile'] as Device[]) await expect(title(d)).toHaveText('Escaped');
+  await expect(selected()).toHaveCount(1);
+  await expect(tool('Select')).toHaveAttribute('aria-pressed', 'true');
+  await undo().click();
+  for (const d of ['desktop', 'tablet', 'mobile'] as Device[]) await expect(title(d)).toHaveText(before);
+});
+
 test('no errors on the page', () => {
   expect(errors).toEqual([]);
 });
