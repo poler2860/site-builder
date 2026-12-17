@@ -520,6 +520,10 @@ button.swatch:hover { transform: scale(1.08); }
   background: var(--accent-soft); color: var(--accent-text); border-bottom: 1px solid var(--border);
 }
 .device-note span { flex: 1; }
+.show-on { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.show-on .ctl-row { margin: 0; }
+.show-on [aria-pressed="false"] svg { opacity: .3; }
+.show-on .hidden-note { margin: 8px 0 0; border: 0; border-radius: var(--radius-sm, 6px); }
 .link-btn { flex-basis: 100%; padding: 0 0 0 23px; border: 0; background: none; color: inherit; text-align: left; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .select.wide { width: 100%; min-width: 0; }
 .btn.full { width: 100%; margin: 4px 0 10px; }

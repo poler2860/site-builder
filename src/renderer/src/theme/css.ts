@@ -1,6 +1,7 @@
 // Theme → CSS. The same CSS is used in the editor canvas and in exported pages.
 
 import { DEVICES } from '../editor/config';
+import { visibilityCss } from '../editor/visibility';
 import { fontById } from './fonts';
 import { TEXT_KEYS, type ButtonStyle, type ColorKey, type SiteTheme } from './model';
 
@@ -129,6 +130,7 @@ export function themeCss(t: SiteTheme) {
     buttonCss('.btn-primary', 'primary', t.buttons.primary),
     buttonCss('.btn-secondary', 'secondary', t.buttons.secondary),
     `.btn-light{background:#ffffff;color:#14141c;border-color:#ffffff;}.btn-light:hover{background:transparent;color:#ffffff;}`,
+    visibilityCss(),
   ].join('\n');
 }
 
