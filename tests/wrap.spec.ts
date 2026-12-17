@@ -42,12 +42,14 @@ test.describe('rules', () => {
     });
     const row = layout({ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', columnGap: '8px' });
     expect(groupStyles(row, 3, true)).toMatchObject({ display: 'flex', 'flex-direction': 'row', 'flex-wrap': 'wrap', flex: '3 1 0%' });
-    expect(itemStyles(row, 3, false)).toEqual({ flex: '0 1 auto', 'min-width': '0' });
+    expect(itemStyles(row, 3, false)).toEqual({ flex: '0 0 auto' }); // keeps its size, never squeezed
     expect(groupStyles(layout({}), 2, false)).toEqual({ display: 'block' });
   });
 
   test('a stack, and what smaller sizes need', () => {
-    expect(stackStyles('row', 24)).toEqual({ display: 'flex', 'flex-direction': 'row', 'flex-wrap': 'wrap', 'align-items': 'stretch', gap: '24px' });
+    expect(stackStyles('row', 24, true)).toEqual({ display: 'flex', 'flex-direction': 'row', 'flex-wrap': 'wrap', 'align-items': 'stretch', gap: '24px' });
+    // A logo and its name: no wrapping, centred across.
+    expect(stackStyles('row', 12)).toEqual({ display: 'flex', 'flex-direction': 'row', 'align-items': 'center', gap: '12px' });
     expect(stackStyles('column', 0)).toEqual({ display: 'flex', 'flex-direction': 'column', 'align-items': 'flex-start', gap: '0px' });
     expect(changedFrom({ display: 'grid', gap: '24px' }, { display: 'grid', gap: '12px' })).toEqual({ gap: '12px' });
   });
@@ -188,6 +190,56 @@ test.describe('app', () => {
     await undo().click();
     await expect.poll(() => shape('desktop')).toEqual(['card', 'card', 'card']);
     await expect(undo()).toBeDisabled(); // one step, also for the cards' new widths
+  });
+
+  test('Shift+A on words side by side: a row that hugs them, never wraps or squeezes them', async () => {
+    // A frame set to Across, with two words in it (like a logo and its name).
+    await win.keyboard.press('f');
+    const g = await boxOf(grid('desktop'));
+    const k = await frame('desktop').locator('body').evaluate((el) => {
+      const f = el.ownerDocument.defaultView!.frameElement as HTMLElement;
+      return f.getBoundingClientRect().width / f.offsetWidth;
+    });
+    const origin = await grid('desktop').evaluate((el) => {
+      const f = el.ownerDocument.defaultView!.frameElement as HTMLElement;
+      const b = f.getBoundingClientRect();
+      return { x: b.x, y: b.y };
+    });
+    const at = { x: origin.x + (g.x + 10) * k, y: origin.y + (g.y + g.height + 20) * k };
+    await win.mouse.move(at.x, at.y);
+    await win.mouse.down();
+    await win.mouse.move(at.x + 600 * k, at.y + 80 * k, { steps: 5 });
+    await win.mouse.up();
+    const row = features('desktop').locator(':scope > div').last();
+    await win.getByRole('tab', { name: 'Design', exact: true }).click();
+    await win.getByRole('group', { name: 'Arrange items', exact: true }).getByRole('button', { name: 'Across', exact: true }).click();
+    for (const word of ['Logo', 'Name']) {
+      await win.keyboard.press('t');
+      const end = await row.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.right - 20, y: r.top + r.height / 2 }; });
+      await win.mouse.click(origin.x + end.x * k, origin.y + end.y * k);
+      await win.keyboard.type(word);
+      await win.keyboard.press('Escape');
+    }
+    const words = row.locator(':scope > p');
+    await expect(words).toHaveCount(2);
+    const before = await Promise.all([boxOf(words.nth(0)), boxOf(words.nth(1))]);
+    await words.nth(0).click({ position: { x: 2, y: 2 } });
+    await words.nth(1).click({ position: { x: 2, y: 2 }, modifiers: ['Shift'] });
+    await expect(win.locator('.ov-selected')).toHaveCount(2);
+    await win.keyboard.press('Shift+A');
+    const stack = row.locator(':scope > div');
+    await expect(stack.locator(':scope > p')).toHaveCount(2);
+    await expect(stack).toHaveCSS('flex-direction', 'row');
+    await expect(stack).toHaveCSS('flex-wrap', 'nowrap');
+    await expect(stack).toHaveCSS('align-items', 'center');
+    await expect(stack).toHaveCSS('flex-grow', '0');
+    await expect(stack).toHaveCSS('flex-shrink', '0'); // never squeezed below its words
+    const after = await Promise.all([boxOf(stack.locator('p').nth(0)), boxOf(stack.locator('p').nth(1))]);
+    expect(Math.abs(after[0].width - before[0].width)).toBeLessThan(1);
+    expect(Math.abs(after[1].width - before[1].width)).toBeLessThan(1);
+    await expect(stack.locator('p').first()).toHaveCSS('flex-grow', '0');
+    await undoAll();
+    await expect(features('desktop').locator(':scope > div')).toHaveCount(1);
   });
 
   test('Shift+A on things under each other makes a column stack; one element gets the usual gap', async () => {

@@ -60,7 +60,8 @@ export function itemStyles(parent: Layout, count: number, grew: boolean): Styles
     const span = Math.min(count, trackCount(parent.gridTemplateColumns));
     return { 'grid-column': span > 1 ? `span ${span}` : 'auto' };
   }
-  if (isFlex(parent) && parent.flexDirection.startsWith('row')) return { flex: grew ? `${count} 1 0%` : '0 1 auto', 'min-width': '0' };
+  // Elements that grew to share a row keep doing so; others keep their own size and are never squeezed below it.
+  if (isFlex(parent) && parent.flexDirection.startsWith('row')) return grew ? { flex: `${count} 1 0%`, 'min-width': '0' } : { flex: '0 0 auto' };
   return {};
 }
 
@@ -83,13 +84,17 @@ export function groupStyles(parent: Layout, count: number, grew: boolean): Style
   return { ...inside, ...itemStyles(parent, count, grew) };
 }
 
-/** A stack: under each other or side by side, as they were, with the same room between them. */
-export function stackStyles(direction: 'row' | 'column', gap: number): Styles {
+/**
+ * A stack: under each other or side by side, as they were, with the same room between them. A row of elements that
+ * grew to share it (cards in a grid) keeps sharing it, and goes on the next line when a phone is too narrow; other
+ * rows (a logo and its name) hug what is in them, and are centred across.
+ */
+export function stackStyles(direction: 'row' | 'column', gap: number, grew = false): Styles {
+  if (direction === 'column') return { display: 'flex', 'flex-direction': 'column', 'align-items': 'flex-start', gap: `${gap}px` };
   return {
     display: 'flex',
-    'flex-direction': direction,
-    ...(direction === 'row' ? { 'flex-wrap': 'wrap' } : {}), // a row that does not fit a phone goes on the next line
-    'align-items': direction === 'row' ? 'stretch' : 'flex-start',
+    'flex-direction': 'row',
+    ...(grew ? { 'flex-wrap': 'wrap', 'align-items': 'stretch' } : { 'align-items': 'center' }),
     gap: `${gap}px`,
   };
 }

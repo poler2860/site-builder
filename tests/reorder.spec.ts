@@ -215,6 +215,19 @@ test.describe('app', () => {
     await sameEverywhere(ORIGINAL);
   });
 
+  test('a heading dragged onto the cards box next to it goes in among the cards', async () => {
+    const section = frame('desktop').locator('section', { hasText: 'What we do' }).first();
+    const heading = section.locator('h2');
+    const grid = card('desktop', 0).locator('xpath=..');
+    // Not the same kind as the heading: the box takes it in. Let go in the gap between the first two cards.
+    await drag(await point(heading, { x: 0.3, y: 0.5 }), await point(card('desktop', 0), { x: 1.03, y: 0.5 }));
+    await expect(grid.locator(':scope > h2')).toHaveCount(1);
+    expect(await grid.evaluate((el) => [...el.children].map((c) => c.tagName.toLowerCase()))).toEqual(['div', 'h2', 'div', 'div']);
+    await undo().click();
+    await expect(section.locator(':scope > h2')).toHaveCount(1);
+    await expect(undo()).toBeDisabled();
+  });
+
   test('nothing goes inside text: over a heading it lands beside it', async () => {
     const heading = frame('desktop').locator('h2', { hasText: 'What we do' });
     const words = await heading.innerHTML();

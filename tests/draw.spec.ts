@@ -282,6 +282,24 @@ test('the exported page has the drawn shapes, sized to fit any screen', async ()
   await undoAll();
 });
 
+test('on an empty page a frame is drawn on the page itself, in every frame', async () => {
+  await win.getByRole('tab', { name: 'Pages' }).click();
+  await win.getByRole('button', { name: 'Add page' }).click();
+  await expect(frame('desktop').locator('[data-gjs-type="wrapper"] > *')).toHaveCount(0);
+  await win.waitForTimeout(1200);
+  const body = frame('desktop').locator('[data-gjs-type="wrapper"]');
+  await tool('Frame').click();
+  // The empty page has no height: press a little below its top, where there is nothing at all.
+  const top = await point(body, { x: 0.1, y: 0 });
+  await drawFrom({ x: top.x, y: top.y + 20 * (await scale('desktop')) }, 400, 90);
+  for (const d of DEVICES) await expect(frame(d).locator('[data-gjs-type="wrapper"] > div')).toHaveCount(1);
+  const drawn = await size(body.locator(':scope > div'));
+  expect(Math.abs(drawn.width - 400)).toBeLessThan(3);
+  expect(Math.abs(drawn.height - 90)).toBeLessThan(3);
+  await undo().click();
+  await expect(body.locator(':scope > *')).toHaveCount(0);
+});
+
 test('no errors on the page', () => {
   expect(errors).toEqual([]);
 });

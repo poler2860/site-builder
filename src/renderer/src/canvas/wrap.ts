@@ -95,14 +95,16 @@ export function wrapInStack(editor: Editor) {
   const active = activeFrame(editor)!;
   const boxes = items.map((c) => elIn(c, active)?.getBoundingClientRect()).filter((r): r is DOMRect => !!r);
   const { direction, gap } = arrangement(boxes.map((r) => ({ x: r.left, y: r.top, width: r.width, height: r.height })));
+  const shared = grew(items, active); // they grew to share their row, like cards in a grid
   const styles = new Map<DeviceId, Styles>();
   for (const [device, f] of framesBySize(editor)) {
     const parentEl = elIn(items[0].parent()!, f);
     if (!parentEl) continue;
-    styles.set(device, { ...stackStyles(direction, gap), ...itemStyles(layoutOf(parentEl), items.length, grew(items, f)) });
+    styles.set(device, { ...stackStyles(direction, gap, shared), ...itemStyles(layoutOf(parentEl), items.length, grew(items, f)) });
   }
-  // Side by side, each keeps about the width it had (and grows with the row); too narrow, they go under each other.
-  const widths = direction === 'row' ? items.map((c, i) => [c, boxes[i]?.width ?? 0] as const) : [];
+  // Cards side by side each keep about the width they had (and grow with the row); too narrow, they go under each
+  // other. Anything else keeps its own size.
+  const widths = direction === 'row' && shared ? items.map((c, i) => [c, boxes[i]?.width ?? 0] as const) : [];
   wrapStep(editor, items, 'Stack', styles, (box) => {
     for (const [c, width] of widths) {
       if (!ownStyles(editor, c, 'desktop')['width'] && width) setStyles(editor, c, 'desktop', { flex: `1 1 ${Math.round(width)}px`, 'min-width': '0' }, true);
