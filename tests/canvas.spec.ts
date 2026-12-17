@@ -71,13 +71,13 @@ test('camera maths', () => {
 test('shows the page at three screen sizes, without marking it as changed', async () => {
   await mode('Design').click();
   for (const d of DEVICES) await expect(title(d)).toBeVisible();
-  const widths = await Promise.all(DEVICES.map((d) => wrapper(d).evaluate((el) => el.offsetWidth)));
+  const widths = await Promise.all(DEVICES.map((d) => wrapper(d).evaluate((el) => (el as HTMLElement).offsetWidth)));
   expect(widths).toEqual([1440, 768, 390]);
   // Each frame is as tall as its page.
   for (const d of DEVICES) {
     await expect.poll(() => wrapper(d).evaluate((el) => {
       const html = el.querySelector('iframe')!.contentDocument!.documentElement;
-      return Math.abs(html.offsetHeight - el.offsetHeight);
+      return Math.abs(html.offsetHeight - (el as HTMLElement).offsetHeight);
     })).toBeLessThanOrEqual(1);
   }
   expect(await windowTitle(app)).not.toContain('•');
@@ -244,14 +244,14 @@ test('a page with window-height parts scrolls inside its frame', async () => {
     }
   }, on);
   await styles(true);
-  for (const d of DEVICES) await expect.poll(() => wrapper(d).evaluate((el) => el.offsetHeight)).toBe(900);
+  for (const d of DEVICES) await expect.poll(() => wrapper(d).evaluate((el) => (el as HTMLElement).offsetHeight)).toBe(900);
   const at = await box('desktop');
   await win.mouse.move(at.x + 100, at.y + 100);
   await win.mouse.wheel(0, 60);
   await expect.poll(() => frame('desktop').locator('html').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect((await box('desktop')).y).toBe(at.y);
   await styles(false);
-  for (const d of DEVICES) await expect.poll(() => wrapper(d).evaluate((el) => el.offsetHeight)).not.toBe(900);
+  for (const d of DEVICES) await expect.poll(() => wrapper(d).evaluate((el) => (el as HTMLElement).offsetHeight)).not.toBe(900);
 });
 
 test('back in Simple mode the editor works as before', async () => {
