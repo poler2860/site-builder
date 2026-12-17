@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import type { Editor, Page } from 'grapesjs';
+import { FileArchive } from 'lucide-react';
 import type { ExportFile } from '@shared/ipc';
 import { useEditorEvents } from '../editor/hooks';
 import { buildExportFile, fileBytes, formatSize, writeExport } from '../export/exportPage';
 import { useApp } from '../store/app';
+import { Tip } from './Tip';
 
 export function ExportDialog() {
   const open = useApp((s) => s.exportOpen);
@@ -67,11 +69,11 @@ function Form() {
     setChoice('some');
   };
 
-  const run = async () => {
+  const run = async (as: 'folder' | 'zip') => {
     if (!chosen.length || !ready || busy) return;
     setBusy(true);
     setError('');
-    const res = await writeExport(chosen.map((p) => files[p.getId()]));
+    const res = await writeExport(chosen.map((p) => files[p.getId()]), as);
     setBusy(false);
     if (res === 'done') useApp.getState().setExportOpen(false);
     else if (res !== 'cancelled') setError(res.error);
@@ -84,7 +86,7 @@ function Form() {
   ];
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); void run(); }}>
+    <form onSubmit={(e) => { e.preventDefault(); void run('folder'); }}>
       <Dialog.Title asChild><h2>Export</h2></Dialog.Title>
       <Dialog.Description className="sub">Each page becomes one HTML file with its pictures, fonts and effects inside, ready to upload.</Dialog.Description>
       {pages.length > 1 && (
@@ -124,6 +126,11 @@ function Form() {
       {error && <p className="export-error" role="alert">{error}</p>}
       <div className="dialog-actions">
         <Dialog.Close asChild><button type="button" className="btn">Cancel</button></Dialog.Close>
+        <Tip label="One file to upload or send. Unpack it to get the pages.">
+          <button type="button" className="btn" disabled={!chosen.length || !ready || busy} onClick={() => void run('zip')}>
+            <FileArchive size={15} /> Save as ZIP…
+          </button>
+        </Tip>
         <button type="submit" className="btn primary" disabled={!chosen.length || !ready || busy}>
           {busy ? 'Exporting…' : 'Choose folder and export'}
         </button>

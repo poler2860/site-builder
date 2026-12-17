@@ -23,13 +23,23 @@ export function formatSize(bytes: number) {
   return `${(bytes / 1_000_000).toFixed(1)} MB`;
 }
 
-/** Write the files to a folder the user picks: 'done', 'cancelled' or what went wrong. */
-export async function writeExport(files: ExportFile[]): Promise<'done' | 'cancelled' | { error: string }> {
-  const res = await platform.exportFiles(files);
+const lastPart = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+
+/**
+ * Write the files to a folder the user picks, or into one .zip file named after the site:
+ * 'done', 'cancelled' or what went wrong.
+ */
+export async function writeExport(files: ExportFile[], as: 'folder' | 'zip' = 'folder'): Promise<'done' | 'cancelled' | { error: string }> {
+  const res = as === 'zip' ? await platform.exportZip(files, useApp.getState().projectName) : await platform.exportFiles(files);
   if (!res) return 'cancelled';
   if (!res.ok) return { error: res.error };
-  const folder = res.folder.split(/[\\/]/).filter(Boolean).pop() ?? res.folder;
-  useApp.getState().showToast(res.written.length === 1 ? `Exported ${res.written[0]}` : `Exported ${res.written.length} pages to “${folder}”`);
+  const n = res.written.length;
+  const place = lastPart(res.folder);
+  useApp.getState().showToast(
+    as === 'zip'
+      ? `Exported ${n === 1 ? res.written[0] : `${n} pages`} in “${place}”`
+      : n === 1 ? `Exported ${res.written[0]}` : `Exported ${n} pages to “${place}”`
+  );
   return 'done';
 }
 
