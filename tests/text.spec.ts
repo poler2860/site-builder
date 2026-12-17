@@ -154,3 +154,34 @@ test('spaces can be typed in a button on a zoomed page', async () => {
   await stopEditing();
   await expect(button).toHaveText('Say hello to us');
 });
+
+test('Escape finishes typing: words kept, text still selected, one undo step', async () => {
+  const before = await text().innerText();
+  await editWord('team');
+  await win.keyboard.type('crew');
+  await win.keyboard.press('Escape');
+  await expect(tool('Bold')).toBeHidden();
+  await expect(text()).not.toHaveAttribute('contenteditable', 'true');
+  await expect(text()).toContainText('your crew does');
+  await expect(text()).toHaveClass(/gjs-selected/);
+  const undo = win.getByRole('button', { name: 'Undo', exact: true });
+  await expect(undo).toBeEnabled();
+  await undo.click();
+  await expect(text()).toHaveText(before);
+  await win.getByRole('button', { name: 'Redo', exact: true }).click();
+  await expect(text()).toContainText('your crew does');
+  await undo.click();
+  await expect(text()).toHaveText(before);
+});
+
+test('Escape in the link box only closes the box', async () => {
+  await editWord('team');
+  await tool('Link').click();
+  const box = win.getByLabel('Link address');
+  await box.press('Escape');
+  await expect(box).toBeHidden();
+  await expect(tool('Bold')).toBeVisible(); // still typing
+  await win.keyboard.press('Escape');
+  await expect(tool('Bold')).toBeHidden();
+  await expect(text().locator('a')).toHaveCount(0);
+});
