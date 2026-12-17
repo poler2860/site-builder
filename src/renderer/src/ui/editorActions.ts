@@ -2,6 +2,7 @@ import type { Component, Editor } from 'grapesjs';
 import { DESKTOP_MIN_WIDTH, DEVICES } from '../editor/config';
 import { getEditor } from '../editor/instance';
 import { finishTyping, flushEdits } from '../editor/flush';
+import { pageLang } from '../project/languages';
 import { cleanFileName, freeFileName, pageFileName } from '../export/fileNames';
 import { addSharedTo } from '../editor/shared';
 import { ELEMENTS } from '../library/blocks';
@@ -23,7 +24,7 @@ export function addPage(editor: Editor, name?: string) {
   let n = editor.Pages.getAll().length + 1;
   let pageName = name || `Page ${n}`;
   while (taken.has(cleanFileName(pageName))) pageName = `Page ${++n}`;
-  const page = editor.Pages.add({ name: pageName, fileName: freeFileName(editor, pageName), title: pageName, component: '' }, { select: true });
+  const page = editor.Pages.add({ name: pageName, fileName: freeFileName(editor, pageName), title: pageName, lang: pageLang(editor.Pages.getSelected() ?? editor.Pages.getAll()[0]), component: '' }, { select: true });
   if (page) addSharedTo(editor, page);
   return page;
 }

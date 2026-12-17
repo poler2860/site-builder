@@ -1,11 +1,16 @@
 // Settings of what is inside an element: which icon, which video, where a form goes…
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { ImagePlus } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import type { Component } from 'grapesjs';
 import { cleanLink } from '../../editor/links';
-import { anchorOf, pageHref, readLink, sectionsOf, type Link } from '../../editor/pageLinks';
+import { LANGUAGES, languageName, pageLang, translationsOf } from '../../project/languages';
+import { anchorOf, languageHref, pageHref, readLink, sectionsOf, type Link } from '../../editor/pageLinks';
 import { CONTROLS } from '../../library/blocks';
+import { importImage } from '../../editor/images';
+import { useApp } from '../../store/app';
+import { isDecoration, pictureProblem } from '../../export/checks';
 import { MAP_ATTR, VIDEO_ATTR, parseVideo } from '../../library/components';
 import { ICONS, ICON_GROUPS } from '../../library/iconData';
 import { ICON_ATTR, iconSvg } from '../../library/icons';
@@ -28,7 +33,7 @@ export function Content() {
 
 // ---- Link --------------------------------------------------------------------------
 
-const LINK_KINDS: Record<Link['kind'], string> = { none: 'Nothing', page: 'A page of this site', web: 'Another website', email: 'An email address', phone: 'A phone number' };
+const LINK_KINDS: Record<Link['kind'], string> = { none: 'Nothing', page: 'A page of this site', language: 'This page in a language', web: 'Another website', email: 'An email address', phone: 'A phone number' };
 const TYPED = {
   web: { label: 'Web address', placeholder: 'example.com', error: 'Type an address like example.com.' },
   email: { label: 'Email address', placeholder: 'name@example.com', error: 'Type an address like name@example.com.' },
@@ -45,6 +50,10 @@ function LinkContent({ link: comp }: { link: Component }) {
   const [picked, setPicked] = useState<{ kind: Link['kind']; href: string } | null>(null);
   const kind = picked?.href === href ? picked.kind : link.kind;
   const pages = editor.Pages.getAll();
+  const here = editor.Pages.getSelected() ?? undefined;
+  const ownLang = here ? pageLang(here) : 'en';
+  // The languages of this site first.
+  const languages = [...new Set([...pages.map(pageLang), ...(link.kind === 'language' ? [link.lang] : []), 'el', 'en', ...LANGUAGES])];
   const go = (to: string) => {
     const { target, rel, ...rest } = comp.getAttributes({ noClass: true, noStyle: true }) as Record<string, string>;
     // An email or phone link has no tab to open.
@@ -54,6 +63,7 @@ function LinkContent({ link: comp }: { link: Component }) {
     if (next === link.kind) return setPicked(null);
     if (next === 'none') return void comp.removeAttributes(['href', 'target', 'rel']);
     if (next === 'page') return go(pageHref(pages[0]));
+    if (next === 'language') return go(languageHref(languages.find((l) => l !== ownLang)!));
     setPicked({ kind: next, href: text(attrsOf(comp).href) }); // read now: the panel may be a moment behind
   };
   const page = link.kind === 'page' ? link.page : undefined;
@@ -84,6 +94,19 @@ function LinkContent({ link: comp }: { link: Component }) {
             {sections.map((s, i) => <option key={i} value={i}>{s.label}</option>)}
           </select>
         </Row>
+      )}
+      {link.kind === 'language' && kind === 'language' && (
+        <>
+          <Row label="Language">
+            <select className="select wide" aria-label="Linked language" value={link.lang} onChange={(e) => go(languageHref(e.target.value))}>
+              {languages.map((l) => <option key={l} value={l}>{languageName(l)}</option>)}
+            </select>
+          </Row>
+          {!link.page ? <p className="field-error">No page is in {languageName(link.lang)} yet. A page’s language is in its page settings.</p>
+            : <p className="panel-note tight">{link.page === here ? `This page is in ${languageName(link.lang)}.`
+              : here && translationsOf(editor, here).includes(link.page) ? `From here it goes to “${link.page.getName()}”.`
+              : `This page has no version in ${languageName(link.lang)}, so it goes to “${link.page.getName()}”.`}</p>}
+        </>
       )}
       {kind === 'page' && !page && <p className="field-error">The page this link went to does not exist.</p>}
       {kind === 'page' && page && section && at < 0 && <p className="field-error">There is no section named “{section}” on this page.</p>}
@@ -137,6 +160,7 @@ function SpecialContent() {
       );
   }
   if (comp.get('tagName') === 'form') return <FormContent />;
+  if (comp.get('tagName') === 'img') return <PictureContent />;
   // The label's words belong to the field, so its settings show for them too.
   const field = [comp, comp.parent()].find((c) => c?.getClasses().includes('sb-field'));
   if (field) return <FieldContent field={field} />;
@@ -151,6 +175,42 @@ function SpecialContent() {
     );
   }
   return null;
+}
+
+// ---- Picture ---------------------------------------------------------------------------
+
+function PictureContent() {
+  const { comp } = useDesign();
+  const file = useRef<HTMLInputElement>(null);
+  const decoration = isDecoration(comp);
+  const problem = pictureProblem(comp);
+  const load = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      const url = await importImage(f);
+      comp.set('src', url);
+      comp.addAttributes({ src: url });
+    } catch {
+      useApp.getState().showToast('This picture could not be opened. Try a JPG, PNG or WebP file.');
+    }
+  };
+  return (
+    <Section title="Picture">
+      <input ref={file} key={comp.getId()} type="file" accept="image/*" hidden aria-label="Picture file"
+        onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} />
+      <button type="button" className="btn full" onClick={() => file.current?.click()}><ImagePlus size={15} /> Replace picture…</button>
+      {!decoration && (
+        <ApplyField label="Description" value={text(attrsOf(comp).alt)} placeholder="What the picture shows"
+          hint="Read aloud to people who cannot see it, and shown if the picture does not load."
+          apply={(v) => void comp.addAttributes({ alt: v.replace(/\s+/g, ' ').trim() })} />
+      )}
+      <Row label="Decoration only" hint="Screen readers skip it, so it needs no description">
+        <Switch label="Decoration only" checked={decoration}
+          onChange={(on) => (on ? comp.addAttributes({ role: 'presentation', alt: '' }) : comp.removeAttributes(['role', 'aria-hidden']))} />
+      </Row>
+      {problem && <p className="field-error">{problem}.</p>}
+    </Section>
+  );
 }
 
 // ---- Icon --------------------------------------------------------------------------

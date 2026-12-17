@@ -1,5 +1,5 @@
 import { _electron as electron, expect, type ElectronApplication, type Page } from '@playwright/test';
-import { mkdtempSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -52,6 +52,32 @@ export async function answerSaveDialog(app: ElectronApplication, filePath: strin
   await app.evaluate(({ dialog }, filePath) => {
     dialog.showSaveDialog = (async () => ({ canceled: false, filePath })) as typeof dialog.showSaveDialog;
   }, filePath);
+}
+
+/** Answer the next "Choose a folder" dialogs with this folder. */
+export async function answerFolderDialog(app: ElectronApplication, folder: string) {
+  await app.evaluate(({ dialog }, folder) => {
+    dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [folder] })) as typeof dialog.showOpenDialog;
+  }, folder);
+}
+
+export const exportDialog = (win: Page) => win.getByRole('dialog', { name: 'Export' });
+
+/** Export the page on screen through the export dialog; the file is copied to `path`. Returns its HTML. */
+export async function exportPage(app: ElectronApplication, win: Page, path: string) {
+  const folder = tempDir('export');
+  await answerFolderDialog(app, folder);
+  await menu(app, 'File', 'Export…');
+  const dialog = exportDialog(win);
+  await expect(dialog).toBeVisible();
+  const thisPage = dialog.getByRole('radio', { name: /^This page/ });
+  if (await thisPage.count()) await thisPage.check();
+  await dialog.getByRole('button', { name: 'Choose folder and export' }).click();
+  await expect(dialog).toBeHidden();
+  const [file] = readdirSync(folder);
+  await expect(win.locator('.toast', { hasText: `Exported ${file}` })).toBeVisible();
+  copyFileSync(join(folder, file), path);
+  return file;
 }
 
 /** Make an edit: add a Heading element from the Insert panel. */

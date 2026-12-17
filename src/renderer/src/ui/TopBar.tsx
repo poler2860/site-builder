@@ -1,10 +1,10 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import {
-  Check, ChevronDown, Download, Eye, FileText, FolderOpen, HelpCircle, Home, Monitor, Plus, Redo2, Save, Smartphone, Tablet, Undo2, X, LayoutGrid,
+  Check, ChevronDown, Download, Eye, FileText, FolderOpen, HelpCircle, Home, Languages, Monitor, Plus, Redo2, Save, Settings2, Smartphone, Tablet, Undo2, X, LayoutGrid,
 } from 'lucide-react';
 import { useEditorEvents } from '../editor/hooks';
 import { pageFileName } from '../export/fileNames';
-import { exportCurrentPage } from '../export/exportPage';
+import { openExport } from '../export/exportPage';
 import { flushEdits } from '../editor/flush';
 import { STYLE_EVENT } from '../editor/styles';
 import { modKey } from '../platform';
@@ -29,7 +29,7 @@ export function TopBar() {
   const page = editor.Pages.getSelected();
   const um = editor.UndoManager;
 
-  const exportPage = () => void exportCurrentPage();
+  const exportPage = () => void openExport();
 
   return (
     <header className="topbar">
@@ -46,7 +46,7 @@ export function TopBar() {
               <Menu.Item className="menu-item" onSelect={() => void saveProject(false)}><Save size={15} /> Save <span className="menu-hint">{modKey}+S</span></Menu.Item>
               <Menu.Item className="menu-item" onSelect={() => void saveProject(true)}><Save size={15} /> Save as… <span className="menu-hint">{modKey}+Shift+S</span></Menu.Item>
               <Menu.Separator className="menu-sep" />
-              <Menu.Item className="menu-item" onSelect={exportPage}><Download size={15} /> Export this page… <span className="menu-hint">{modKey}+E</span></Menu.Item>
+              <Menu.Item className="menu-item" onSelect={exportPage}><Download size={15} /> Export… <span className="menu-hint">{modKey}+E</span></Menu.Item>
               <Menu.Separator className="menu-sep" />
               <Menu.Item className="menu-item" onSelect={() => setHelpOpen(true)}><HelpCircle size={15} /> How to use <span className="menu-hint">F1</span></Menu.Item>
             </Menu.Content>
@@ -79,6 +79,8 @@ export function TopBar() {
                 <>
                   <Menu.Separator className="menu-sep" />
                   <Menu.Item className="menu-item" onSelect={() => addPage(editor)}><Plus size={15} /> Add page</Menu.Item>
+                  {page && <Menu.Item className="menu-item" onSelect={() => useApp.getState().openPageSettings(page.getId())}><Settings2 size={15} /> Page settings…</Menu.Item>}
+                  {page && <Menu.Item className="menu-item" onSelect={() => useApp.getState().openTranslate(page.getId())}><Languages size={15} /> Create a translation…</Menu.Item>}
                 </>
               )}
             </Menu.Content>
@@ -151,8 +153,8 @@ export function TopBar() {
             <Tip label="Preview without editing tools" keys={`${modKey}+P`}>
               <button className="btn ghost" onClick={() => void showPreview(true)}><Eye size={16} /> Preview</button>
             </Tip>
-            <Tip label="Save this page as one HTML file" keys={`${modKey}+E`}>
-              <button className="btn primary" onClick={exportPage}><Download size={16} /> Export</button>
+            <Tip label="Save pages as HTML files, to a folder or as a ZIP" keys={`${modKey}+E`}>
+              <button className="btn primary" onClick={exportPage}><Download size={16} /> Export…</button>
             </Tip>
           </>
         )}

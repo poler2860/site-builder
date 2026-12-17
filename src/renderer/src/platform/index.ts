@@ -1,3 +1,4 @@
+import { strToU8, zipSync } from 'fflate';
 import type { MenuCommand, PlatformAPI } from '@shared/ipc';
 
 declare global {
@@ -15,13 +16,24 @@ const webPlatform: PlatformAPI = {
   openExternal: async (url) => {
     window.open(url, '_blank', 'noopener');
   },
-  saveTextFile: async (name, content) => {
+  exportFiles: async (files) => {
+    for (const f of files) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([f.content], { type: 'text/html' }));
+      a.download = f.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }
+    return { ok: true, folder: 'Downloads', written: files.map((f) => f.name) };
+  },
+  exportZip: async (files, zipName) => {
+    const zip = zipSync(Object.fromEntries(files.map((f) => [f.name, strToU8(f.content)])), { level: 9 });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([content], { type: 'text/html' }));
-    a.download = name;
+    a.href = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
+    a.download = `${zipName || 'Website'}.zip`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    return name;
+    return { ok: true, folder: a.download, written: files.map((f) => f.name) };
   },
   onMenuCommand: (_handler: (c: MenuCommand) => void) => () => {},
   // Project files need the desktop app; the browser build only previews the UI.

@@ -5,6 +5,7 @@
 // - sb-live     the script runs. Without it everything stays visible (no hidden menus or tabs).
 // - sb-editing  the editor canvas while editing; the parts then leave clicks to the editor.
 
+import { LANGUAGES } from '../project/languages';
 import { effectsFor } from './effects';
 
 interface Part {
@@ -20,6 +21,12 @@ const PARTS: Record<string, Part> = {
   icon: {
     used: has('data-sb-icon='),
     css: `.sb-icon{display:inline-flex;font-size:28px;line-height:1;color:var(--color-primary);}.sb-icon svg{display:block;}`,
+  },
+
+  // Language switch: the export marks the link to the language of the page itself.
+  language: {
+    used: has('sb-lang-link'),
+    css: `.sb-lang-link[aria-current]{opacity:1;font-weight:700;}`,
   },
 
   // Mobile menu: [data-sb-menu] holds a .sb-menu-btn and the .sb-menu it opens.
@@ -185,5 +192,8 @@ export function runtimeFor(html: string) {
 
 const { scroll: _scroll, ...canvasParts } = PARTS;
 void _scroll; // would slow down the editor's own scrolling
-export const CANVAS_RUNTIME_CSS = Object.values(canvasParts).map((p) => p.css ?? '').join('');
+export const CANVAS_RUNTIME_CSS =
+  Object.values(canvasParts).map((p) => p.css ?? '').join('') +
+  // On the canvas links are not worked out yet; <html> has the page's language.
+  LANGUAGES.map((l) => `html[lang="${l}"] .sb-lang-link[href="lang:${l}"]`).join() + '{opacity:1;font-weight:700;}';
 export const CANVAS_RUNTIME_JS = script(Object.values(canvasParts));
