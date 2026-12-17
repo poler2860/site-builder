@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 2 done; all four updates of phase 3 done**, its check (the SenseLab header from an empty page) is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0.
+Status: **phases 0 to 2 done; all four updates of phase 3 done**. Its check (the SenseLab header from an empty page) found five things missing, listed under phase 3 as updates 5 to 9; they are next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0.
 
 ## Goal
 
@@ -145,7 +145,8 @@ In four small updates:
 2. **Drag to reorder.** Done (17 December 2026), tests: `tests/reorder.spec.ts`, rules in `canvas/reorder.ts`. Drag
    an element (after 5 screen pixels) and a line shows where it lands: between its neighbours in a stack, row or
    grid, or inside another box. The box it goes into gets a dashed outline, and the element fades in all three
-   sizes. Its neighbours are solid, so dragging over them only changes the order; hold `Ctrl` to put it inside one.
+   sizes. Neighbours of the same kind are solid, so dragging over them only changes the order (hold `Ctrl` to put it
+   inside one); a box of another kind takes it in.
    Nothing goes inside text, shared headers and footers keep their own parts, and the engine's rules apply.
    Escape cancels, letting go in place changes nothing, and a move is one undo step. The engine's move button is
    hidden in Design mode; its other buttons stay (select parent, duplicate, delete) until there is a menu for them.
@@ -157,12 +158,36 @@ In four small updates:
    tool goes back to Select. Escape cancels a drawing, and puts the tool away. One undo step each.
 4. **Wrap and group.** Done (17 December 2026), tests: `tests/wrap.spec.ts`, rules in `canvas/wrapRules.ts`.
    `Shift+A` wraps the selection in a stack that runs the way the elements already sit (side by side or under each
-   other) with the gap measured between them; side by side, each keeps about its width and they go under each other
-   when a phone is too narrow. `Ctrl+G` groups: the group lays out its elements the way their old box did, read from
+   other) with the gap measured between them. Cards side by side each keep about their width and go under each other
+   when a phone is too narrow; other rows are centred across and keep each element's size. `Ctrl+G` groups: the group lays out its elements the way their old box did, read from
    each size's own frame, so nothing moves at any size (in a grid it takes as many columns as they did).
    `Ctrl+Shift+G` ungroups, in place. Also in the Edit menu. Only in Design mode, only elements of one box, not
    inside text or shared headers and footers. Each is one undo step, also when two come right after each other
    (`editor/undoStep.ts`; drag to reorder and drawing use it too).
+
+**The check** (17 December 2026), on a copy of SenseLab, with the tools and the panel only. What works: the bar
+(Frame tool; across, centred, 32 gap, wrap, fill width, 88 high, 64 sides, background), the logo (Image tool, 40 ×
+44, show all), the name and group name (Text tool, size, weight, colour), the brand (`Shift+A` twice), the menu
+words (Text tool, 15 px medium, links to pages through the text toolbar), the languages, and the Contact button
+(Insert, dragged into the bar). At desktop size it looks like the real header. The check found three problems,
+fixed on its own branch:
+- A row made with `Shift+A` from a logo and its name wrapped, stretched and shrank them. Now only elements that grew
+  to share their row (cards) are made to share and wrap; any other row is centred across and keeps each element's
+  own size.
+- Dragging onto a box of another kind (a button onto a header) only changed the order next to it. Now only
+  neighbours of the same kind (the same tag, type and classes, like cards) are solid; another box takes it in.
+- Drawing on an empty page did nothing, as there was no element under the mouse. Now it goes on the page.
+
+What is missing, as five more small updates before phase 3 is done:
+5. **A line on one side.** The border has a line on all sides or none; the header needs one along the bottom, and
+   the chosen language one under it.
+6. **Hide on a screen size.** The group name and the Contact button are hidden on phones.
+7. **Links that look like the menu.** A link in text is always in the link colour and underlined; the menu needs the
+   text colour, no line, and the main colour when pointed at. Also a box (the brand) as a link.
+8. **Push to the end.** "auto" cannot be typed in Outside, so the menu cannot be pushed to the right (`margin-left:
+   auto`). For now, Fill width with Align right does the same.
+9. **A menu that folds.** On phones the menu becomes a menu button; that exists only inside the Header sections, not
+   as an element to put in any box.
 
 ### Phase 4: free position (medium)
 Free switch, pins, snap guides, align and distribute, stacking order, return to flow on small sizes.

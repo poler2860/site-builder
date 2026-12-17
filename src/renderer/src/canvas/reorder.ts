@@ -95,6 +95,12 @@ const within = (c: Component | undefined, root: Component) => {
   return false;
 };
 
+/** Two elements of the same kind: the same tag, type and classes, like the cards of a grid. */
+export function sameKind(a: Component, b: Component) {
+  const classes = (c: Component) => c.getClasses().map(String).filter((n: string) => !n.startsWith('gjs-')).sort().join(' ');
+  return a.get('tagName') === b.get('tagName') && a.get('type') === b.get('type') && classes(a) === classes(b);
+}
+
 /** The element of a component in one frame (each frame has its own copy of the page). */
 function elIn(c: Component, doc: Document): HTMLElement | undefined {
   return (c.views ?? []).map((v) => v.el as HTMLElement).find((e) => e?.ownerDocument === doc);
@@ -149,18 +155,21 @@ function dropInto(editor: Editor, parent: Component, source: Source, p: Point, d
 /**
  * Where `source` lands when let go at `p` in a frame's document. Over a box that can hold it: inside, among its
  * children. Near the edge of a box (or over something that holds nothing, like text): before or after it.
- * The elements next to it in its own box are solid, so dragging over them changes the order; with `nest` (Ctrl)
- * it can go inside them too. `px` is the size of a screen pixel in the frame, `edgePx` how close to an edge (in
+ * Neighbours of the same kind are solid, so dragging over them changes the order; with `nest` (Ctrl) it can go
+ * inside them too. A neighbour of another kind takes it in. `px` is the size of a screen pixel in the frame, `edgePx` how close to an edge (in
  * screen pixels) counts as beside; drawing uses 0, as what is drawn in a box belongs in it.
  */
 export function findDrop(editor: Editor, doc: Document, source: Source, p: Point, px: number, nest = false, edgePx = 12): Drop | null {
   const comp = existing(source);
   const edge = edgePx * px; // how close to an edge counts as beside
-  let cur = componentAt(doc.elementFromPoint(p.x, p.y));
+  // Nothing that can be selected (an empty page, or below everything): the page itself.
+  let cur = componentAt(doc.elementFromPoint(p.x, p.y)) ?? editor.getWrapper() ?? undefined;
   if (!cur) return null;
   if (comp && within(cur, comp)) return null; // over itself: it stays
   const siblings = comp?.parent()?.components().models ?? [];
-  const solid = nest ? undefined : siblings.find((sib) => sib !== comp && within(cur, sib));
+  // Over a neighbour of the same kind (a card among cards): only the order changes. A different box (a button
+  // dragged onto a header) takes it in. Ctrl puts it inside either way.
+  const solid = nest || !comp ? undefined : siblings.find((sib) => sib !== comp && within(cur, sib) && sameKind(sib, comp));
   if (solid) {
     return dropInto(editor, comp!.parent()!, source, p, doc, px);
   }
