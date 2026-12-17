@@ -13,6 +13,8 @@ import { CANVAS_EVENT, getCamera, shownFrames } from './designMode';
 import { activeFrame, frameDevice } from './frames';
 import { boxBetween, distances, encloses, frameX, overlap, type Box, type Point } from './geometry';
 import { canResize, handlesFor, measureEdges, startResize, type Handle } from './resize';
+import { componentAt, findDrop, type Drop } from './reorder';
+import { flushEdits } from '../editor/flush';
 
 const HANDLES: Handle[] = ['n', 'e', 's', 'w', 'nw', 'ne', 'sw', 'se']; // corners last: on top
 
@@ -23,14 +25,6 @@ function screenBox(f: Frame, el: HTMLElement): Box {
   const { zoom, x, y } = getCamera();
   const r = el.getBoundingClientRect();
   return { x: (frameX(frameDevice(f), shownFrames()) + r.left) * zoom + x, y: r.top * zoom + y, width: r.width * zoom, height: r.height * zoom };
-}
-
-/** The component an event is about; parts that cannot be selected count as their box. */
-function componentAt(target: EventTarget | null): Component | undefined {
-  for (let el = target as (Element & { __gjsv?: { model: Component } }) | null; el; el = el.parentElement) {
-    if (el.__gjsv && el.__gjsv.model.get('selectable')) return el.__gjsv.model;
-  }
-  return undefined;
 }
 
 export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElement) {
@@ -63,6 +57,8 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
 
   let altKey = false;
   let resizing = false;
+  /** An element being dragged to another place, and where it would land. */
+  let moving: { comp: Component; frame: Frame; drop: Drop | null } | null = null;
   let selectBox: Box | null = null;
 
   // ---- Drawing ---------------------------------------------------------------
@@ -89,6 +85,12 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
       offered = handlesFor(measureEdges(el, 'width'), measureEdges(el, 'height'));
     }
     return offered;
+  };
+
+  /** A box in a frame's own coordinates, on the screen. */
+  const frameToScreen = (f: Frame, b: Box): Box => {
+    const { zoom, x, y } = getCamera();
+    return { x: (frameX(frameDevice(f), shownFrames()) + b.x) * zoom + x, y: b.y * zoom + y, width: b.width * zoom, height: b.height * zoom };
   };
 
   const drawDistances = (f: Frame, selected: Component, hovered: Component | undefined) => {
@@ -121,7 +123,7 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
     }
     const hovered = em.get('componentHovered') as Component | undefined;
     const under = em.getCurrentFrame()?.model as Frame | undefined;
-    if (hovered && under && !typing && !resizing && !selectBox && !all.includes(hovered) && hovered.get('type') !== 'wrapper') {
+    if (hovered && under && !typing && !resizing && !moving && !selectBox && !all.includes(hovered) && hovered.get('type') !== 'wrapper') {
       const el = hovered.getEl(under) as HTMLElement | undefined;
       if (el?.isConnected) {
         const box = screenBox(under, el);
@@ -132,7 +134,14 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
     const one = all.length === 1 ? all[0] : undefined;
     const el = one && active && (one.getEl(active) as HTMLElement | undefined);
     let shown: Handle[] = [];
-    if (one && el?.isConnected && one.get('type') !== 'wrapper') {
+    if (moving) {
+      const { frame, drop } = moving;
+      const target = drop && !drop.same ? (drop.parent.views ?? []).map((v) => v.el as HTMLElement).find((e) => e?.ownerDocument === docOf(frame)) : undefined;
+      if (drop && target) {
+        mark('ov-outline ov-target', screenBox(frame, target));
+        mark('ov-dropline', frameToScreen(frame, drop.line));
+      }
+    } else if (one && el?.isConnected && one.get('type') !== 'wrapper') {
       const box = screenBox(active!, el);
       const { zoom } = getCamera();
       if (altKey && !resizing) drawDistances(active!, one, under === active ? hovered : undefined);
@@ -286,6 +295,65 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
     ];
   };
 
+  // ---- Moving in the order ---------------------------------------------------
+
+  /** A press on an element of a page: after a few pixels of movement it is dragged to another place. */
+  const startMove = (e: PointerEvent, f: Frame, doc: Document) => {
+    const hit = componentAt(e.target);
+    const chosen = editor.getSelectedAll().find((c) => hit && (c === hit || hit.parents().includes(c)));
+    const comp = chosen ?? hit;
+    if (!comp || comp.get('type') === 'wrapper' || !comp.parent() || comp.get('draggable') === false) return;
+    const from = { x: e.clientX, y: e.clientY };
+    const grip = e.target as Element;
+    let started = false;
+    const dimmed: HTMLElement[] = [];
+    const finish = (cancel: boolean) => {
+      mine.forEach((off) => off());
+      if (!started) return;
+      const drop = moving?.drop;
+      moving = null;
+      dimmed.forEach((el) => el.classList.remove('sb-dragging'));
+      doc.documentElement.classList.remove('sb-moving');
+      area.removeAttribute('data-moving');
+      if (!cancel && drop && !drop.same) {
+        flushEdits();
+        comp.move(drop.parent, { at: drop.index });
+        editor.select(comp);
+      }
+      // Letting go must not select what is under the mouse.
+      const click = listen(doc, 'click', (c: MouseEvent) => { c.preventDefault(); c.stopImmediatePropagation(); }, { capture: true });
+      setTimeout(click);
+      poke();
+    };
+    const mine = [
+      listen(doc, 'pointermove', (m: PointerEvent) => {
+        if (m.pointerId !== e.pointerId) return;
+        if (!started) {
+          if (Math.hypot(m.clientX - from.x, m.clientY - from.y) * getCamera().zoom < 5 || isTyping(editor)) return;
+          started = true;
+          if (!editor.getSelectedAll().includes(comp)) editor.select(comp);
+          useApp.getState().setDevice(frameDevice(f));
+          doc.getSelection()?.removeAllRanges();
+          doc.documentElement.classList.add('sb-moving');
+          area.toggleAttribute('data-moving', true);
+          (grip as HTMLElement).setPointerCapture?.(e.pointerId);
+          for (const fr of editor.Canvas.getFrames()) {
+            const el = comp.getEl(fr) as HTMLElement | undefined;
+            if (el) dimmed.push(el), el.classList.add('sb-dragging');
+          }
+          moving = { comp, frame: f, drop: null };
+        }
+        m.preventDefault();
+        moving!.drop = findDrop(editor, doc, comp, { x: m.clientX, y: m.clientY }, 1 / getCamera().zoom, m.ctrlKey || m.metaKey);
+        poke();
+      }, { capture: true }),
+      listen(doc, 'pointerup', (u: PointerEvent) => u.pointerId === e.pointerId && finish(false), { capture: true }),
+      listen(doc, 'pointercancel', () => finish(true), { capture: true }),
+      listen(doc, 'keydown', (k: KeyboardEvent) => k.key === 'Escape' && started && (k.stopImmediatePropagation(), finish(true)), { capture: true }),
+      listen(window, 'keydown', (k: KeyboardEvent) => k.key === 'Escape' && started && (k.stopImmediatePropagation(), finish(true)), { capture: true }),
+    ];
+  };
+
   // Beside the pages: drag a box, or click to select nothing.
   listen(area, 'pointerdown', (e: PointerEvent) => {
     const el = e.target as HTMLElement;
@@ -320,7 +388,16 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
         // Shift+drag on a page starts a box too.
         listen(doc, 'pointerdown', (e: PointerEvent) => {
           dragged = false;
-          if (e.shiftKey && e.button === 0 && !typingIn(e.target) && !area.hasAttribute('data-pan')) startBox(e, doc, toPoint, (moved) => (dragged = moved));
+          if (e.button !== 0 || typingIn(e.target) || area.hasAttribute('data-pan')) return;
+          if (e.shiftKey) startBox(e, doc, toPoint, (moved) => (dragged = moved));
+          else if (!e.altKey && !e.ctrlKey && !e.metaKey) startMove(e, f, doc);
+        }, { capture: true }),
+        // The browser's own dragging would end the mouse events, and the engine starts a move of its own on it that
+        // never ends (clicks stop selecting): dragging is done here instead.
+        listen(doc, 'dragstart', (e: DragEvent) => {
+          if (typingIn(e.target)) return;
+          e.preventDefault();
+          e.stopImmediatePropagation();
         }, { capture: true }),
         listen(doc, 'mousedown', (e: MouseEvent) => e.shiftKey && !typingIn(e.target) && e.preventDefault(), { capture: true }), // no text selection
         // Shift+click adds one element, or takes it out; the engine would select everything in between.
@@ -387,6 +464,7 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
 
   return () => {
     if (resizing) endStyleDrag();
+    moving = null;
     offs.forEach((off) => off());
     layer.replaceChildren();
   };

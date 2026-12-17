@@ -19,7 +19,9 @@ const QUIET = { avoidStore: true, noUndo: true } as object;
 const FRAME_CSS =
   'html.sb-fit{overflow:hidden!important;}html.sb-design [data-gjs-type="wrapper"]{min-height:0!important;}html.sb-pan *{cursor:grab!important;}' +
   // Outlines are drawn over the canvas (overlay.ts), equally thick at any zoom.
-  'html.sb-design :is(.gjs-selected,.gjs-hovered,.gjs-selected-parent){outline:none!important;}';
+  'html.sb-design :is(.gjs-selected,.gjs-hovered,.gjs-selected-parent){outline:none!important;}' +
+  // Dragging an element to another place: it fades where it is, and nothing gets text-selected.
+  'html.sb-design .sb-dragging{opacity:.35!important;}html.sb-moving,html.sb-moving *{user-select:none!important;cursor:grabbing!important;}';
 
 interface Running {
   editor: Editor;

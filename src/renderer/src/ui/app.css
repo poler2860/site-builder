@@ -624,3 +624,10 @@ button.swatch:hover { transform: scale(1.08); }
 .design-tools .icon-btn { width: 34px; height: 34px; border-radius: 7px; }
 .design-tools .icon-btn[aria-pressed='true'] { background: var(--accent); color: #fff; }
 .canvas-area[data-mode='design'] .canvas-hint { bottom: 70px; }
+/* Design mode: dragging to another place */
+.ov-target { outline: 1px dashed color-mix(in srgb, var(--accent) 70%, transparent); background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.ov-dropline { background: var(--accent); border-radius: 2px; box-shadow: 0 0 0 1px #fff; }
+.canvas-area[data-moving] .gjs-toolbar { visibility: hidden; } /* not display: none, or the engine places it wrongly afterwards */
+.canvas-area[data-moving] { cursor: grabbing; }
+/* The engine's move button: dragging the element itself does that in Design mode. */
+.canvas-area[data-mode='design'] .gjs-toolbar-item[draggable='true'] { display: none; }

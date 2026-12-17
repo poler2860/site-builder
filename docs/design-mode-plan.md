@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 2 done, phase 3 in progress** (toolbar with Select and Hand done). Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0.
+Status: **phases 0 to 2 done, phase 3 in progress** (toolbar with Select and Hand, and drag to reorder done). Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0.
 
 ## Goal
 
@@ -142,7 +142,13 @@ In four small updates:
    bottom of the canvas. `V` and `H` pick a tool from anywhere but never while typing; Space is the Hand tool for as
    long as it is held. With Hand, a drag anywhere moves the canvas and nothing gets selected. Design mode always
    starts with Select. The engine's small toolbar stays until update 2 can move elements.
-2. **Drag to reorder:** a drop line inside a stack and into other boxes; replaces the engine's toolbar.
+2. **Drag to reorder.** Done (17 December 2026), tests: `tests/reorder.spec.ts`, rules in `canvas/reorder.ts`. Drag
+   an element (after 5 screen pixels) and a line shows where it lands: between its neighbours in a stack, row or
+   grid, or inside another box. The box it goes into gets a dashed outline, and the element fades in all three
+   sizes. Its neighbours are solid, so dragging over them only changes the order; hold `Ctrl` to put it inside one.
+   Nothing goes inside text, shared headers and footers keep their own parts, and the engine's rules apply.
+   Escape cancels, letting go in place changes nothing, and a move is one undo step. The engine's move button is
+   hidden in Design mode; its other buttons stay (select parent, duplicate, delete) until there is a menu for them.
 3. **Drawing tools:** Frame (a stack), Text, Image, Shape (rectangle, ellipse); `F`, `T`, `R`, `O`.
 4. **Wrap and group:** `Shift+A` wraps the selection in a stack, `Ctrl+G` groups.
 
