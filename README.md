@@ -4,7 +4,7 @@ Desktop visual website editor (Electron) for non-coders. Pages are built from se
 and each page exports as **one self-contained HTML file** (all CSS and JS inside), ready
 to upload to Canva.
 
-Status: **milestone 6** (pages + export) in progress: links, page settings, translations, the language switch and the export dialog (folder or ZIP) are done. Next: checks before export, then polish (7),
+Status: **milestone 6** (pages + export) in progress: links, page settings, translations, the language switch and the export dialog (folder or ZIP, with checks) are done. Next: release 0.6.0, then polish (7),
 then Windows and macOS builds.
 
 ## Library
@@ -36,6 +36,9 @@ it, another website, an email address or a phone number.
 - Links between pages need all exported files in one folder, under the names the app gives them.
   **Export** writes this page, all pages or the ones you tick to a folder you choose, shows each file's size first,
   and asks before it replaces files already there. **Save as ZIP** puts the same files in one .zip named after the site.
+  Before exporting it lists what visitors would notice (links that go nowhere or to a page left out, forms without
+  “Send to”, sample pictures and pictures without a description), with a **Show** button for each. Warnings only.
+- A picture's **Description** and **Decoration only** are in the Design tab, with **Replace picture…**.
 
 ## Design panel
 

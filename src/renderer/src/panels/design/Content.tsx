@@ -1,12 +1,16 @@
 // Settings of what is inside an element: which icon, which video, where a form goes…
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { ImagePlus } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import type { Component } from 'grapesjs';
 import { cleanLink } from '../../editor/links';
 import { LANGUAGES, languageName, pageLang, translationsOf } from '../../project/languages';
 import { anchorOf, languageHref, pageHref, readLink, sectionsOf, type Link } from '../../editor/pageLinks';
 import { CONTROLS } from '../../library/blocks';
+import { importImage } from '../../editor/images';
+import { useApp } from '../../store/app';
+import { isDecoration, pictureProblem } from '../../export/checks';
 import { MAP_ATTR, VIDEO_ATTR, parseVideo } from '../../library/components';
 import { ICONS, ICON_GROUPS } from '../../library/iconData';
 import { ICON_ATTR, iconSvg } from '../../library/icons';
@@ -156,6 +160,7 @@ function SpecialContent() {
       );
   }
   if (comp.get('tagName') === 'form') return <FormContent />;
+  if (comp.get('tagName') === 'img') return <PictureContent />;
   // The label's words belong to the field, so its settings show for them too.
   const field = [comp, comp.parent()].find((c) => c?.getClasses().includes('sb-field'));
   if (field) return <FieldContent field={field} />;
@@ -170,6 +175,42 @@ function SpecialContent() {
     );
   }
   return null;
+}
+
+// ---- Picture ---------------------------------------------------------------------------
+
+function PictureContent() {
+  const { comp } = useDesign();
+  const file = useRef<HTMLInputElement>(null);
+  const decoration = isDecoration(comp);
+  const problem = pictureProblem(comp);
+  const load = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      const url = await importImage(f);
+      comp.set('src', url);
+      comp.addAttributes({ src: url });
+    } catch {
+      useApp.getState().showToast('This picture could not be opened. Try a JPG, PNG or WebP file.');
+    }
+  };
+  return (
+    <Section title="Picture">
+      <input ref={file} key={comp.getId()} type="file" accept="image/*" hidden aria-label="Picture file"
+        onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} />
+      <button type="button" className="btn full" onClick={() => file.current?.click()}><ImagePlus size={15} /> Replace picture…</button>
+      {!decoration && (
+        <ApplyField label="Description" value={text(attrsOf(comp).alt)} placeholder="What the picture shows"
+          hint="Read aloud to people who cannot see it, and shown if the picture does not load."
+          apply={(v) => void comp.addAttributes({ alt: v.replace(/\s+/g, ' ').trim() })} />
+      )}
+      <Row label="Decoration only" hint="Screen readers skip it, so it needs no description">
+        <Switch label="Decoration only" checked={decoration}
+          onChange={(on) => (on ? comp.addAttributes({ role: 'presentation', alt: '' }) : comp.removeAttributes(['role', 'aria-hidden']))} />
+      </Row>
+      {problem && <p className="field-error">{problem}.</p>}
+    </Section>
+  );
 }
 
 // ---- Icon --------------------------------------------------------------------------

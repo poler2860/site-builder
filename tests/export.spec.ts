@@ -100,7 +100,7 @@ test('with several pages, all pages are chosen and every size is shown', async (
   await expect(dialog().getByRole('checkbox')).toHaveCount(3);
   for (const box of await dialog().getByRole('checkbox').all()) await expect(box).toBeChecked();
   await expect(dialog().locator('.export-total')).toContainText(/^3 files, .+ in all$/);
-  await expect(dialog().locator('.field-hint')).toHaveCount(0); // nothing left out
+  await expect(dialog().locator('.export-left-out')).toHaveCount(0); // nothing left out
   if (shots) await win.screenshot({ path: join(shots, 'export-all.png') });
   await closeDialog();
 });
@@ -154,7 +154,7 @@ test('This page names the page on screen and exports only it', async () => {
   await expect(dialog().locator('.export-total')).toContainText(/^1 file, /);
   await expect(listRow('Επικοινωνία')).not.toHaveClass(/off/);
   await expect(listRow('Home')).toHaveClass(/off/);
-  await expect(dialog().locator('.field-hint')).toContainText('Links to pages you leave out');
+  await expect(dialog().locator('.export-left-out')).toContainText('Links to pages you leave out');
   const dir = newFolder();
   await answerFolderDialog(app, dir);
   await exportButton().click();
