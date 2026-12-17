@@ -4,7 +4,7 @@
 // sizes and positions are CSS variables on the frame elements, and mirror frames are added outside the undo history.
 
 import type { Component, Editor, Frame, Page } from 'grapesjs';
-import { useApp, type DeviceId } from '../store/app';
+import { useApp, type DesignTool, type DeviceId } from '../store/app';
 import { finishTyping, flushEdits, isTyping } from '../editor/flush';
 import { elementOf, frameDevice, activeFrame, isMirror, mirrorId } from './frames';
 import {
@@ -21,7 +21,9 @@ const FRAME_CSS =
   // Outlines are drawn over the canvas (overlay.ts), equally thick at any zoom.
   'html.sb-design :is(.gjs-selected,.gjs-hovered,.gjs-selected-parent){outline:none!important;}' +
   // Dragging an element to another place: it fades where it is, and nothing gets text-selected.
-  'html.sb-design .sb-dragging{opacity:.35!important;}html.sb-moving,html.sb-moving *{user-select:none!important;cursor:grabbing!important;}';
+  'html.sb-design .sb-dragging{opacity:.35!important;}html.sb-moving,html.sb-moving *{user-select:none!important;cursor:grabbing!important;}' +
+  // A drawing tool: a cross over everything, and nothing gets text-selected.
+  'html.sb-draw,html.sb-draw *{user-select:none!important;cursor:crosshair!important;}';
 
 interface Running {
   editor: Editor;
@@ -367,9 +369,10 @@ export function startDesignMode(editor: Editor, area: HTMLElement) {
     syncPan();
   };
   /** V and H pick a tool, wherever the keyboard is, but never while typing. */
+  const TOOL_KEYS: Record<string, DesignTool> = { KeyV: 'select', KeyH: 'hand', KeyF: 'frame', KeyT: 'text', KeyR: 'rectangle', KeyO: 'ellipse' };
   const toolKey = (e: KeyboardEvent) => {
     if (e.type !== 'keydown' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return false;
-    const tool = e.code === 'KeyV' ? 'select' : e.code === 'KeyH' ? 'hand' : null;
+    const tool = TOOL_KEYS[e.code] ?? null;
     const el = e.target as HTMLElement | null;
     if (!tool || isTyping(editor) || el?.closest?.('input, textarea, select, [contenteditable]')) return false;
     if (useApp.getState().previewing) return false;

@@ -14,6 +14,7 @@ import { activeFrame, frameDevice } from './frames';
 import { boxBetween, distances, encloses, frameX, overlap, type Box, type Point } from './geometry';
 import { canResize, handlesFor, measureEdges, startResize, type Handle } from './resize';
 import { componentAt, findDrop, type Drop } from './reorder';
+import { drawnElement, isDrawTool, type DrawTool } from './draw';
 import { flushEdits } from '../editor/flush';
 
 const HANDLES: Handle[] = ['n', 'e', 's', 'w', 'nw', 'ne', 'sw', 'se']; // corners last: on top
@@ -59,6 +60,8 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
   let resizing = false;
   /** An element being dragged to another place, and where it would land. */
   let moving: { comp: Component; frame: Frame; drop: Drop | null } | null = null;
+  /** An element being drawn: where it goes, and the box drawn so far (page pixels), if big enough to count. */
+  let drawing: { frame: Frame; drop: Drop | null; box: Box | null } | null = null;
   let selectBox: Box | null = null;
 
   // ---- Drawing ---------------------------------------------------------------
@@ -123,7 +126,7 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
     }
     const hovered = em.get('componentHovered') as Component | undefined;
     const under = em.getCurrentFrame()?.model as Frame | undefined;
-    if (hovered && under && !typing && !resizing && !moving && !selectBox && !all.includes(hovered) && hovered.get('type') !== 'wrapper') {
+    if (hovered && under && !typing && !resizing && !moving && !drawing && !selectBox && !all.includes(hovered) && hovered.get('type') !== 'wrapper') {
       const el = hovered.getEl(under) as HTMLElement | undefined;
       if (el?.isConnected) {
         const box = screenBox(under, el);
@@ -134,7 +137,19 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
     const one = all.length === 1 ? all[0] : undefined;
     const el = one && active && (one.getEl(active) as HTMLElement | undefined);
     let shown: Handle[] = [];
-    if (moving) {
+    if (drawing) {
+      const { frame, drop, box } = drawing;
+      const target = drop && (drop.parent.views ?? []).map((v) => v.el as HTMLElement).find((e) => e?.ownerDocument === docOf(frame));
+      if (drop && target) {
+        if (drop.parent.get('type') !== 'wrapper') mark('ov-outline ov-target', screenBox(frame, target));
+        mark('ov-dropline', frameToScreen(frame, drop.line));
+      }
+      if (box) {
+        const b = frameToScreen(frame, box);
+        mark('ov-box', b);
+        mark('ov-size', { x: b.x + b.width / 2, y: b.y + b.height }, `${Math.round(box.width)} × ${Math.round(box.height)}`);
+      }
+    } else if (moving) {
       const { frame, drop } = moving;
       const target = drop && !drop.same ? (drop.parent.views ?? []).map((v) => v.el as HTMLElement).find((e) => e?.ownerDocument === docOf(frame)) : undefined;
       if (drop && target) {
@@ -148,7 +163,7 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
       else if (!typing) {
         mark('ov-size', { x: box.x + box.width / 2, y: box.y + box.height }, `${Math.round(box.width / zoom)} × ${Math.round(box.height / zoom)}`);
       }
-      if (!typing && canResize(one)) {
+      if (!typing && canResize(one) && !isDrawTool(useApp.getState().tool)) { // a drawing tool draws, also over handles
         shown = handlesOf(one, el);
         // Too small for eight handles: keep one.
         if (!resizing && Math.min(box.width, box.height) < 20) shown = shown.filter((h) => (box.width >= 20 && h === 'e') || (box.height >= 20 && h === 's') || h === 'se');
@@ -354,6 +369,75 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
     ];
   };
 
+  // ---- Drawing ---------------------------------------------------------------
+
+  /** Press on a page with a drawing tool: drag out the size, or click for the usual one. */
+  const startDraw = (e: PointerEvent, f: Frame, doc: Document, tool: DrawTool) => {
+    // The engine would select what is under the mouse, or start typing in it.
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const from = { x: e.clientX, y: e.clientY };
+    const px = 1 / getCamera().zoom;
+    drawing = { frame: f, drop: findDrop(editor, doc, drawnElement(tool, null), from, px, false, 0), box: null };
+    useApp.getState().setDevice(frameDevice(f));
+    doc.documentElement.setPointerCapture?.(e.pointerId);
+    const swallow = (m: Event) => {
+      m.preventDefault();
+      m.stopImmediatePropagation();
+    };
+    const finish = (cancel: boolean, at?: PointerEvent) => {
+      mine.forEach((off) => off());
+      if (at) track(at);
+      const done = drawing;
+      drawing = null;
+      // The click that ends the press must not select what is under the mouse.
+      setTimeout(listen(doc, 'click', swallow, { capture: true }));
+      poke();
+      if (cancel || !done?.drop) return;
+      flushEdits();
+      const { parent, index } = done.drop;
+      const made = [parent.components().add(drawnElement(tool, done.box), { at: index }) as unknown as Component | Component[]].flat()[0];
+      if (!made) return;
+      editor.select(made);
+      useApp.getState().setTool('select'); // one element at a time, as in other design tools
+      if (tool === 'text') startTyping(made, f);
+    };
+    const track = (m: PointerEvent) => {
+      const big = Math.hypot(m.clientX - from.x, m.clientY - from.y) / px >= 5; // screen pixels
+      drawing!.box = big ? boxBetween(from, { x: m.clientX, y: m.clientY }) : null;
+      poke();
+    };
+    const mine = [
+      listen(doc, 'pointermove', (m: PointerEvent) => m.pointerId === e.pointerId && (m.preventDefault(), track(m)), { capture: true }),
+      listen(doc, 'pointerup', (u: PointerEvent) => u.pointerId === e.pointerId && finish(false, u), { capture: true }),
+      listen(doc, 'pointercancel', () => finish(true), { capture: true }),
+      listen(doc, 'mousedown', swallow, { capture: true }),
+      listen(doc, 'mouseup', swallow, { capture: true }),
+      listen(doc, 'keydown', (k: KeyboardEvent) => k.key === 'Escape' && (swallow(k), finish(true)), { capture: true }),
+      listen(window, 'keydown', (k: KeyboardEvent) => k.key === 'Escape' && (swallow(k), finish(true)), { capture: true }),
+    ];
+    poke();
+  };
+
+  /** Start typing in a new text, its words selected so typing replaces them. */
+  const startTyping = (comp: Component, f: Frame) => {
+    const view = comp.getView(f) as unknown as { onActive?(): Promise<void> | void; el: HTMLElement } | undefined;
+    if (!view?.onActive) return;
+    void Promise.resolve(view.onActive()).then(() => {
+      const doc = view.el.ownerDocument;
+      view.el.focus();
+      doc.getSelection()?.selectAllChildren(view.el);
+      poke();
+    });
+  };
+
+  /** A drawing tool shows a cross over the pages. */
+  const markTool = () => {
+    const on = isDrawTool(useApp.getState().tool);
+    area.toggleAttribute('data-draw', on);
+    for (const doc of docs.keys()) doc.documentElement.classList.toggle('sb-draw', on);
+  };
+
   // Beside the pages: drag a box, or click to select nothing.
   listen(area, 'pointerdown', (e: PointerEvent) => {
     const el = e.target as HTMLElement;
@@ -389,7 +473,9 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
         listen(doc, 'pointerdown', (e: PointerEvent) => {
           dragged = false;
           if (e.button !== 0 || typingIn(e.target) || area.hasAttribute('data-pan')) return;
-          if (e.shiftKey) startBox(e, doc, toPoint, (moved) => (dragged = moved));
+          const tool = useApp.getState().tool;
+          if (isDrawTool(tool)) startDraw(e, f, doc, tool);
+          else if (e.shiftKey) startBox(e, doc, toPoint, (moved) => (dragged = moved));
           else if (!e.altKey && !e.ctrlKey && !e.metaKey) startMove(e, f, doc);
         }, { capture: true }),
         // The browser's own dragging would end the mouse events, and the engine starts a move of its own on it that
@@ -418,6 +504,7 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
         listen(doc, 'load', poke, { capture: true }), // pictures
       ]);
     }
+    markTool();
     poke();
   };
 
@@ -433,6 +520,13 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
     setAlt(e.type === 'keydown');
   }
   listen(window, 'keydown', onAlt, { capture: true });
+  // Escape puts a drawing tool away.
+  listen(window, 'keydown', (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || drawing || isTyping(editor) || !isDrawTool(useApp.getState().tool)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    useApp.getState().setTool('select');
+  }, { capture: true });
   listen(window, 'keyup', onAlt, { capture: true });
   listen(window, 'blur', () => setAlt(false));
   // Keys pressed inside a page are passed on to the window by the engine.
@@ -457,6 +551,8 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
     () => editor.off(CANVAS_EVENT, watchFrames),
     () => em.off('change:componentHovered', poke),
     useApp.subscribe((s, prev) => s.device !== prev.device && poke()),
+    useApp.subscribe((s, prev) => s.tool !== prev.tool && (markTool(), poke())),
+    () => area.removeAttribute('data-draw'),
     () => docs.forEach((off) => off.forEach((o) => o())),
     () => cancelAnimationFrame(request)
   );
@@ -465,6 +561,7 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
   return () => {
     if (resizing) endStyleDrag();
     moving = null;
+    drawing = null;
     offs.forEach((off) => off());
     layer.replaceChildren();
   };
