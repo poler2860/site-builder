@@ -20,6 +20,11 @@ test.describe('rules', () => {
     });
   });
 
+  test('a width of its own is not written', () => {
+    expect(freeStyles(p, room, false)).not.toHaveProperty('width');
+    expect(freeStyles(p, room, false)).toMatchObject({ position: 'absolute', 'max-width': '100%', left: '10px' });
+  });
+
   test('pins: right and bottom measure from those sides; centre from the middle', () => {
     expect(pinXStyles(p, room, 'right')).toMatchObject({ left: 'auto', right: '190px' });
     expect(pinYStyles(p, room, 'bottom')).toMatchObject({ top: 'auto', bottom: '130px' });
@@ -193,7 +198,9 @@ test.describe('app', () => {
     await device('Mobile');
     await expect(seg('Position', 'Free')).toHaveAttribute('aria-pressed', 'true');
     await seg('Position', 'In the flow').click();
-    await expect.poll(() => css(card('mobile'), 'position')).toBe('static');
+    await expect.poll(() => css(card('mobile'), 'position')).toBe('relative');
+    // No distance from Desktop moves it there: it lines up with the next card.
+    expect((await at(card('mobile'))).x).toBe((await at(card('mobile', 'Second thing'))).x);
     expect(await css(card('desktop'), 'position')).toBe('absolute');
     expect(await css(card('tablet'), 'position')).toBe('absolute');
     // It is the first card again there, above the second.
@@ -208,7 +215,7 @@ test.describe('app', () => {
     const html = readFileSync(target, 'utf8');
     const id = await card('desktop').getAttribute('id');
     expect(html).toMatch(new RegExp(`#${id}\\{[^}]*position:absolute`));
-    expect(html).toMatch(new RegExp(`@media \\(max-width: 480px\\)\\{[^@]*#${id}\\{[^}]*position:static`));
+    expect(html).toMatch(new RegExp(`@media \\(max-width: 480px\\)\\{[^@]*#${id}\\{[^}]*position:relative`));
     await undoAll();
     expect(await css(card('desktop'), 'position')).toBe('static');
   });

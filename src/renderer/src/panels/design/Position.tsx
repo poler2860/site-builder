@@ -12,7 +12,7 @@ import { DEVICES } from '../../editor/config';
 import { DEVICE_ORDER } from '../../editor/styles';
 import type { DeviceId } from '../../store/app';
 import { TriangleAlert } from 'lucide-react';
-import { freeStyles, offsetOf, offsetStyles, pinXStyles, pinYStyles, readPins, type PinX, type PinY, type Placed, type Room } from '../../canvas/freeRules';
+import { IN_FLOW, freeStyles, widthWhenFree, offsetOf, offsetStyles, pinXStyles, pinYStyles, readPins, type PinX, type PinY, type Placed, type Room } from '../../canvas/freeRules';
 import { setStyles } from '../../editor/styles';
 import { asOneStep } from '../../editor/undoStep';
 import { NumberInput, Segmented } from '../../ui/controls';
@@ -45,12 +45,13 @@ export function Position() {
   };
   const pick = (mode: Mode) => {
     if (mode === (free ? 'free' : 'flow')) return;
-    if (mode === 'flow') return set(device === 'desktop' ? { position: '', left: '', right: '', top: '', bottom: '' } : { position: 'static' }, true);
+    if (mode === 'flow') return set(device === 'desktop' ? { position: '', left: '', right: '', top: '', bottom: '' } : IN_FLOW, true);
     const { p, room } = measure();
     asOneStep(editor, () => {
       // Its box becomes the place it is measured from.
       if (view.getComputedStyle(box).position === 'static') setStyles(editor, parent, 'desktop', { position: 'relative' }, true);
-      set(freeStyles(p, room), true);
+      // Its width is written only if it would change: one from its own style keeps working on every size.
+      set(freeStyles(p, room, Math.abs(widthWhenFree(el) - p.width) > 0.5), true);
     });
   };
   const pinX = (pin: PinX) => { const { p, room } = measure(); set(pinXStyles(p, room, pin), true); };
@@ -159,7 +160,7 @@ function TooFar() {
       <span>{lines.filter(([ds]) => ds.length).map(([ds, say]) => say(names(ds))).join(' ')}</span>
       {fix.map((d) => (
         <button key={d} type="button" className="link-btn"
-          onClick={() => setStyles(editor, comp, d, { position: 'static' }, true)}>In the flow on {DEVICES[d].name}</button>
+          onClick={() => setStyles(editor, comp, d, IN_FLOW, true)}>In the flow on {DEVICES[d].name}</button>
       ))}
     </div>
   );

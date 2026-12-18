@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 3 done** (the check, the reference site's header from an empty page, passes since 18 December 2026); **phase 4: all five updates done**; its check is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 4 done**. Their checks pass since 18 December 2026: phase 3's, the reference site's header from an empty page, and phase 4's, its area card photo placed by hand. Phase 5 (layers) is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -255,6 +255,17 @@ In five small updates:
    or only sticks out of it; for Tablet and Mobile where part of it is lost, "In the flow on …" puts it back in the
    layout there. In Design mode every frame is checked (the main frame is Desktop). It looks again a moment after
    drawing, as the frames apply an undo a little later. Then the check.
+
+**The check passes (18 December 2026).** In a copy of the reference site, the area card photo lost its placement
+(it sat in the card's layout). Placed by hand: selected from Layers (the card's link covers it), Free, pinned right and
+bottom at 0; on Tablet, In the flow and Order First. Its place and size match the real card at all three sizes, to the
+pixel, with no warnings. It found two things, both fixed:
+- Free wrote the element's width even when the width was its own (the photo's style: 208 on Desktop, full width on
+  smaller sizes), which then held on every size. Now the width is written only when taking it out of the layout
+  would change it (a card stretched by its grid).
+- In the flow on a smaller size wrote `static`, so a layer placed inside the photo covered the whole card. Now it
+  writes `relative` with the distances set to `auto`: in the layout, still holding what is placed inside it.
+Known limit: Free sets the side margins to 0 (or auto when centred), and In the flow on a smaller size keeps that.
 
 ### Phase 5: layers (small)
 Rename, lock, drag to reorder, show the hovered element on the canvas, hide per size.

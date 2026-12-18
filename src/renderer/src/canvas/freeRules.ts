@@ -13,6 +13,13 @@ export interface Placed { x: number; y: number; width: number; height: number }
 /** The size of the box's padding area. */
 export interface Room { width: number; height: number }
 
+/**
+ * Back in the layout on a smaller screen size, while it is free on a larger one: relative, not static, so what is
+ * placed inside it (its own free elements, a layer over a photo) stays inside it; and no distances, which would
+ * move it.
+ */
+export const IN_FLOW: Styles = { position: 'relative', left: 'auto', right: 'auto', top: 'auto', bottom: 'auto' };
+
 /** Every property free position writes. */
 export const FREE_PROPS = ['position', 'left', 'right', 'top', 'bottom', 'margin-left', 'margin-right', 'margin-top', 'margin-bottom'];
 
@@ -33,11 +40,23 @@ export function pinYStyles(p: Placed, room: Room, pin: PinY): Styles {
 }
 
 /**
- * Free, exactly where it is. It keeps its width (a free element otherwise shrinks to its content), never wider than
- * its box on a small screen.
+ * Free, exactly where it is, never wider than its box on a small screen. `keepWidth`: its width came from the
+ * layout (a stretched card, say), so it is written, or the element would shrink to its content. A width of its own
+ * (from its style) is left alone, so what that style says on other screen sizes still counts.
  */
-export function freeStyles(p: Placed, room: Room, pinX: PinX = 'left', pinY: PinY = 'top'): Styles {
-  return { position: 'absolute', width: r(p.width), 'max-width': '100%', ...pinXStyles(p, room, pinX), ...pinYStyles(p, room, pinY) };
+export function freeStyles(p: Placed, room: Room, keepWidth = true, pinX: PinX = 'left', pinY: PinY = 'top'): Styles {
+  return { position: 'absolute', ...(keepWidth ? { width: r(p.width) } : {}), 'max-width': '100%', ...pinXStyles(p, room, pinX), ...pinYStyles(p, room, pinY) };
+}
+
+/** Its width once taken out of the layout, measured for a moment without changing anything for good. */
+export function widthWhenFree(el: HTMLElement): number {
+  const before = el.style.getPropertyValue('position');
+  const priority = el.style.getPropertyPriority('position');
+  el.style.setProperty('position', 'absolute', 'important');
+  const width = el.getBoundingClientRect().width;
+  if (before) el.style.setProperty('position', before, priority);
+  else el.style.removeProperty('position');
+  return width;
 }
 
 /** Which way it is pinned, from the element's own (written) values. */

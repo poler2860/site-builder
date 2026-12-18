@@ -67,7 +67,7 @@ test.describe('app', () => {
   test('In the flow on Mobile puts it back on phones; the warning follows', async () => {
     await win.waitForTimeout(1200); // its own undo step, not merged with the distance typed just before
     await warning().getByRole('button', { name: 'In the flow on Mobile' }).click();
-    await expect.poll(() => css(card('mobile'), 'position')).toBe('static');
+    await expect.poll(() => css(card('mobile'), 'position')).toBe('relative');
     expect(await css(card('tablet'), 'position')).toBe('absolute');
     await expect(warning()).toHaveText(/^Off the page on Tablet: visitors cannot see all of it\. Sticks out of its box on Desktop\.In the flow on Tablet$/);
     await undo().click();
