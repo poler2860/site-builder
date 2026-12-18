@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 3 done** (the check, the reference site's header from an empty page, passes since 18 December 2026); **phase 4: update 1 of 5 done**, update 2 (moving by hand) is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 3 done** (the check, the reference site's header from an empty page, passes since 18 December 2026); **phase 4: updates 1 and 2 of 5 done**, update 3 (snap guides) is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -232,8 +232,12 @@ In five small updates:
    centre, bottom), each with its distance; changing a pin does not move it. Centred uses both sides and auto margins,
    not translate (hover effects use that). Written for the screen size being edited, so In the flow on Mobile puts it
    back in the layout on phones only. Sections stay in the page's flow. One undo step each.
-2. **Moving by hand.** Dragging a free element moves it, keeping its pins; arrow keys move it 1 pixel (10 with
-   `Shift`). One undo step each.
+2. **Moving by hand.** Done (18 December 2026), tests: `tests/free-position.spec.ts`, in `canvas/freeMove.ts`.
+   Dragging a free element moves it instead of reordering it: its distances from its pins follow the mouse (pinned
+   right, moving right makes the distance smaller), on the screen size of the frame it is dragged in. One undo step;
+   Escape puts it back. The arrow keys move it 1 pixel (10 with `Shift`) instead of in the order; quick presses are
+   one undo step. Seen while testing: pinned right at a desktop distance, it can leave a phone's narrow box, which is
+   what update 5 warns about.
 3. **Snap guides.** While dragging, edges and centres snap to its box and its neighbours, with lines that show it.
 4. **Align, distribute and stacking order.** For several free elements; in front and behind (`Ctrl+]`, `Ctrl+[`).
 5. **Off the page.** A warning when a free element leaves its box or the page on a screen size. Then the check.

@@ -182,6 +182,110 @@ test.describe('app', () => {
     expect(await css(card('desktop'), 'position')).toBe('static');
   });
 
+  // ---- Moving by hand (update 2) ----
+
+  /** A point of an element on the screen; `at` is a fraction of its box. */
+  const point = (l: Locator, at = { x: 0.5, y: 0.5 }) => l.evaluate((el, at) => {
+    const r = el.getBoundingClientRect();
+    const f = el.ownerDocument.defaultView!.frameElement as HTMLElement;
+    const b = f.getBoundingClientRect();
+    const k = b.width / f.offsetWidth;
+    return { x: b.x + (r.x + r.width * at.x) * k, y: b.y + (r.y + r.height * at.y) * k, k };
+  }, at);
+  /** Drag on the screen from a point of an element by a distance in page pixels. */
+  async function dragBy(l: Locator, dx: number, dy: number, during?: () => Promise<void>) {
+    const a = await point(l, { x: 0.5, y: 0.2 });
+    await win.mouse.move(a.x, a.y);
+    await win.mouse.down();
+    await win.mouse.move(a.x + 3, a.y, { steps: 2 });
+    await win.mouse.move(a.x + dx * a.k, a.y + dy * a.k, { steps: 8 });
+    await during?.();
+    await win.mouse.up();
+    await win.waitForTimeout(200);
+  }
+  const freeFirstCard = async () => {
+    await card('desktop').click({ position: { x: 4, y: 4 } });
+    await seg('Position', 'Free').click();
+    await expect.poll(() => css(card('desktop'), 'position')).toBe('absolute');
+    await win.waitForTimeout(600);
+  };
+
+  test('dragging a free element moves it by hand; one undo step', async () => {
+    await freeFirstCard();
+    const before = await at(card('desktop'));
+    const second = await at(card('desktop', 'Second thing'));
+    await dragBy(card('desktop').locator('h3'), 60, 40);
+    const after = await at(card('desktop'));
+    expect(Math.abs(after.x - before.x - 60)).toBeLessThanOrEqual(2);
+    expect(Math.abs(after.y - before.y - 40)).toBeLessThanOrEqual(2);
+    // Nothing else moved, and it is still where it was in the page.
+    expect(await at(card('desktop', 'Second thing'))).toEqual(second);
+    await expect(win.getByLabel('From the left', { exact: true })).toHaveValue(String(after.x));
+    await undo().click();
+    await expect.poll(async () => (await at(card('desktop'))).x).toBe(before.x);
+    expect((await at(card('desktop'))).y).toBe(before.y);
+  });
+
+  test('Escape while dragging puts it back', async () => {
+    const before = await at(card('desktop'));
+    await dragBy(card('desktop').locator('h3'), 80, 30, () => win.keyboard.press('Escape'));
+    expect(await at(card('desktop'))).toEqual(before);
+  });
+
+  test('pinned right, it moves the same way and keeps the pin', async () => {
+    await seg('Pin across', 'Right').click();
+    const before = await at(card('desktop'));
+    await dragBy(card('desktop').locator('h3'), 30, 0);
+    const after = await at(card('desktop'));
+    expect(Math.abs(after.x - before.x - 30)).toBeLessThanOrEqual(2);
+    await expect(seg('Pin across', 'Right')).toHaveAttribute('aria-pressed', 'true');
+    await expect(win.getByLabel('From the right', { exact: true })).toHaveValue(String(after.room - after.x - after.width));
+  });
+
+  test('arrow keys: 1 pixel, 10 with Shift; quick presses are one undo step', async () => {
+    await win.mouse.move(5, 5);
+    await win.waitForTimeout(600);
+    const before = await at(card('desktop'));
+    await win.keyboard.press('ArrowLeft');
+    await win.keyboard.press('ArrowLeft');
+    await win.keyboard.press('Shift+ArrowDown');
+    await expect.poll(async () => (await at(card('desktop'))).y).toBe(before.y + 10);
+    expect((await at(card('desktop'))).x).toBe(before.x - 2);
+    await win.waitForTimeout(600);
+    await undo().click();
+    await expect.poll(async () => (await at(card('desktop'))).y).toBe(before.y);
+    expect((await at(card('desktop'))).x).toBe(before.x);
+  });
+
+  test('dragged in the phone frame, it moves on phones only', async () => {
+    // Pinned right at a desktop distance it is off the narrow phone box (update 5 warns of that): pin it left.
+    await seg('Pin across', 'Left').click();
+    await expect.poll(async () => (await at(card('mobile'))).x).toBeGreaterThanOrEqual(0);
+    const desktop = await at(card('desktop'));
+    const phone = await at(card('mobile'));
+    await dragBy(card('mobile').locator('h3'), 20, 15);
+    const moved = await at(card('mobile'));
+    expect(Math.abs(moved.y - phone.y - 15)).toBeLessThanOrEqual(2);
+    expect(await at(card('desktop'))).toEqual(desktop);
+    await win.getByRole('group', { name: 'Screen size' }).getByRole('button', { name: 'Desktop', exact: true }).click();
+    await undoAll();
+    expect(await css(card('desktop'), 'position')).toBe('static');
+  });
+
+  test('an element in the flow is still dragged to a new place in the order', async () => {
+    await dragBy(card('desktop', 'First thing').locator('h3'), 0, 0); // a press, not a move
+    const first = card('desktop', 'First thing');
+    const third = await point(card('desktop', 'Third thing'), { x: 0.9, y: 0.5 });
+    const a = await point(first, { x: 0.5, y: 0.2 });
+    await win.mouse.move(a.x, a.y);
+    await win.mouse.down();
+    await win.mouse.move(a.x + 5, a.y, { steps: 2 });
+    await win.mouse.move(third.x, third.y, { steps: 10 });
+    await win.mouse.up();
+    await expect.poll(() => frame('desktop').locator('h3').allTextContents()).toEqual(['Second thing', 'Third thing', 'First thing']);
+    await undoAll();
+  });
+
   test('no errors on the page', () => {
     expect(errors).toEqual([]);
   });

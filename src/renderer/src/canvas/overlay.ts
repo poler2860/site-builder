@@ -6,7 +6,7 @@
 import type { Component, Editor, Frame } from 'grapesjs';
 import { isTyping } from '../editor/flush';
 import { describe } from '../editor/names';
-import { STYLE_EVENT, endStyleDrag, startStyleDrag } from '../editor/styles';
+import { STYLE_EVENT, endStyleDrag, setStyles, startStyleDrag } from '../editor/styles';
 import { useApp } from '../store/app';
 import { moveInOrder, type Arrow } from './arrange';
 import { CANVAS_EVENT, getCamera, shownFrames } from './designMode';
@@ -17,6 +17,7 @@ import { componentAt, findDrop, type Drop } from './reorder';
 import { drawnElement, isDrawTool, type DrawTool } from './draw';
 import { flushEdits } from '../editor/flush';
 import { asOneStep } from '../editor/undoStep';
+import { freeMover, isFree } from './freeMove';
 
 const HANDLES: Handle[] = ['n', 'e', 's', 'w', 'nw', 'ne', 'sw', 'se']; // corners last: on top
 
@@ -323,9 +324,21 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
     const grip = e.target as Element;
     let started = false;
     const dimmed: HTMLElement[] = [];
+    // A free element is moved by hand instead: its distances follow the mouse, on this screen size.
+    let free: ((dx: number, dy: number) => Record<string, string>) | null = null;
     const finish = (cancel: boolean) => {
       mine.forEach((off) => off());
       if (!started) return;
+      if (free) {
+        free = null;
+        endStyleDrag(cancel); // one undo step; Escape puts it back
+        doc.documentElement.classList.remove('sb-moving');
+        area.removeAttribute('data-moving');
+        const click = listen(doc, 'click', (c: MouseEvent) => { c.preventDefault(); c.stopImmediatePropagation(); }, { capture: true });
+        setTimeout(click);
+        poke();
+        return;
+      }
       const drop = moving?.drop;
       moving = null;
       dimmed.forEach((el) => el.classList.remove('sb-dragging'));
@@ -353,6 +366,19 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
           doc.documentElement.classList.add('sb-moving');
           area.toggleAttribute('data-moving', true);
           (grip as HTMLElement).setPointerCapture?.(e.pointerId);
+          if (isFree(comp, f)) {
+            flushEdits();
+            free = freeMover(editor, comp, frameDevice(f));
+            startStyleDrag();
+          }
+        }
+        if (free) {
+          m.preventDefault();
+          setStyles(editor, comp, frameDevice(f), free(m.clientX - from.x, m.clientY - from.y));
+          poke();
+          return;
+        }
+        if (!moving) {
           for (const fr of editor.Canvas.getFrames()) {
             const el = comp.getEl(fr) as HTMLElement | undefined;
             if (el) dimmed.push(el), el.classList.add('sb-dragging');
@@ -537,7 +563,14 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
     if (focus && focus !== document.body && !area.contains(focus)) return; // lists, tabs and fields use the arrows themselves
     e.preventDefault();
     e._parentEvent?.preventDefault(); // a page that scrolls stays where it is
-    moveInOrder(editor, e.key as Arrow);
+    const comp = editor.getSelectedAll().length === 1 ? editor.getSelected() : undefined;
+    if (comp && isFree(comp, activeFrame(editor))) {
+      // Free: 1 pixel, 10 with Shift. Quick presses become one undo step, like other quick edits.
+      const step = e.shiftKey ? 10 : 1;
+      const [dx, dy] = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key as Arrow];
+      const device = useApp.getState().device;
+      setStyles(editor, comp, device, freeMover(editor, comp, device)(dx, dy));
+    } else moveInOrder(editor, e.key as Arrow);
     poke();
   });
 
