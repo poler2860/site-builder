@@ -45,8 +45,9 @@ export function drawnElement(tool: DrawTool, size: { width: number; height: numb
         },
       };
     case 'text':
-      // Words decide the height; a drawn width is kept so lines wrap there.
-      return { type: 'text', tagName: 'p', components: 'Text', ...(size ? { style: { width: sized(size).width, 'max-width': '100%' } } : {}) };
+      // Words decide the height; a drawn width is kept so lines wrap there. No paragraph spacing: in a stack the gap
+      // keeps texts apart, as with every other drawn element.
+      return { type: 'text', tagName: 'p', components: 'Text', style: { margin: '0', ...(size ? { width: sized(size).width, 'max-width': '100%' } : {}) } };
     case 'image':
       return {
         type: 'image',

@@ -197,6 +197,8 @@ test('text: a click adds it and starts typing; what is typed replaces it', async
   await expect(text).not.toHaveAttribute('contenteditable', 'true');
   for (const d of DEVICES) await expect(features(d).locator('p').first(), d).toHaveText('Hello from the Text tool');
   expect(await kids(features('desktop'))).toEqual(['h2', 'p', 'div']); // after the heading, before the cards
+  // No paragraph spacing of its own, in any size (the site gives a paragraph 1em below).
+  for (const d of DEVICES) expect(await features(d).locator('p').first().evaluate((el) => getComputedStyle(el).margin), d).toBe('0px');
   await undoAll();
   await expect(features('desktop').locator(':scope > p')).toHaveCount(0);
 });
@@ -211,6 +213,7 @@ test('a drawn width makes text wrap there', async () => {
   const s = await size(text);
   expect(Math.abs(s.width - 240)).toBeLessThan(3);
   expect(s.height).toBeGreaterThan(40);
+  expect(await text.evaluate((el) => getComputedStyle(el).margin)).toBe('0px');
   await undoAll();
 });
 
