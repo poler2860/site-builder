@@ -3,8 +3,7 @@
 import { EyeOff, Monitor, Smartphone, Tablet } from 'lucide-react';
 import { DEVICES } from '../../editor/config';
 import { DEVICE_ORDER } from '../../editor/styles';
-import { asOneStep } from '../../editor/undoStep';
-import { hiddenOn, hideClass } from '../../editor/visibility';
+import { hiddenOn, toggleHidden } from '../../editor/visibility';
 import type { DeviceId } from '../../store/app';
 import { Row } from '../../ui/controls';
 import { useDesign } from './context';
@@ -14,14 +13,7 @@ const ICONS = { desktop: Monitor, tablet: Tablet, mobile: Smartphone } as const;
 export function ShowOn() {
   const { editor, comp, device } = useDesign();
   const hidden = hiddenOn(comp);
-  const toggle = (d: DeviceId) =>
-    asOneStep(editor, () => {
-      // Copies of a shared header or footer on other pages too.
-      for (const c of [comp, ...editor.Components.getSymbolInfo(comp).relatives]) {
-        if (hidden.includes(d)) c.removeClass(hideClass(d));
-        else c.addClass(hideClass(d));
-      }
-    });
+  const toggle = (d: DeviceId) => toggleHidden(editor, comp, d);
   return (
     <div className="show-on">
       <Row label="Show on">

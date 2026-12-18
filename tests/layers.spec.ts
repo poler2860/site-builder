@@ -1,5 +1,6 @@
 // Phase 5: the Layers panel in Design mode. Update 1: hovering a row shows the element; double-click renames.
 // Update 2: lock. Update 3: drag rows to reorder.
+// Update 4: the eye hides on the screen size being edited.
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
@@ -214,6 +215,49 @@ test('a box does not go into what it holds', async () => {
     await expect(win.locator('.drop-inside, .drop-before, .drop-after')).toHaveCount(0);
   });
   expect(await frame().locator('h3').allTextContents()).toEqual(before);
+});
+
+// ---- Hide per size (update 4) ----
+
+const eye = () => selectedRow().getByRole('button', { name: /^(Hide|Show) on / });
+const sizeBtn = (name: string) => win.getByRole('group', { name: 'Screen size' }).getByRole('button', { name, exact: true });
+const shownIn = () => Promise.all(['desktop', 'tablet', 'mobile'].map((d) => frame(d).locator('h2', { hasText: 'What we do' }).isVisible()));
+
+test('the eye hides it on the size being edited only; one undo step', async () => {
+  await heading().click();
+  await expect(eye()).toHaveAccessibleName('Hide on Desktop');
+  await eye().click();
+  await expect.poll(shownIn).toEqual([false, true, true]);
+  await expect(selectedRow()).toHaveClass(/hidden-layer/);
+  await expect(eye()).toHaveAccessibleName('Show on Desktop');
+  await expect(eye()).toHaveCSS('opacity', '1'); // shown without hovering
+  // The Design panel says the same.
+  await expect(win.getByRole('group', { name: 'Show on' }).getByRole('button', { name: 'Show on Desktop' })).toHaveAttribute('aria-pressed', 'false');
+  await undo().click();
+  await expect.poll(shownIn).toEqual([true, true, true]);
+  await expect(win.getByRole('treeitem').filter({ hasText: /^Heading$/ }).first()).not.toHaveClass(/hidden-layer/);
+});
+
+test('on Mobile it hides on phones; back on Desktop the row is not dimmed', async () => {
+  await heading().click();
+  await sizeBtn('Mobile').click();
+  await expect(eye()).toHaveAccessibleName('Hide on Mobile');
+  await eye().click();
+  await expect.poll(shownIn).toEqual([true, true, false]);
+  await expect(selectedRow()).toHaveClass(/hidden-layer/);
+  await sizeBtn('Desktop').click();
+  await expect(selectedRow()).not.toHaveClass(/hidden-layer/);
+  await expect(eye()).toHaveAccessibleName('Hide on Desktop');
+});
+
+test('Show on in the Design panel and the eye agree', async () => {
+  await win.getByRole('group', { name: 'Show on' }).getByRole('button', { name: 'Show on Mobile' }).click(); // show it there again
+  await expect.poll(shownIn).toEqual([true, true, true]);
+  await win.getByRole('group', { name: 'Show on' }).getByRole('button', { name: 'Show on Desktop' }).click();
+  await expect(selectedRow()).toHaveClass(/hidden-layer/);
+  await eye().click();
+  await expect(selectedRow()).not.toHaveClass(/hidden-layer/);
+  await expect.poll(shownIn).toEqual([true, true, true]);
 });
 
 test('no errors on the page', () => {

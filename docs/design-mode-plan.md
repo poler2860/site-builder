@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 4 done**. Their checks pass since 18 December 2026: phase 3's, the reference site's header from an empty page, and phase 4's, its area card photo placed by hand. Phase 5 (layers): updates 1 to 3 of 4 done. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 5 done**. Their checks pass since 18 December 2026: phase 3's, the reference site's header from an empty page, and phase 4's, its area card photo placed by hand. Phase 6 (components) is next; it needs its own short plan first. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -285,8 +285,10 @@ In four small updates:
    middle inside (a highlighted row); over one that cannot, the top half before and the bottom half after (a line).
    Below an open row, after means first inside it. The canvas's rules decide what may go where (nothing into itself,
    shared headers and footers stay apart). One undo step; Escape cancels; the dragged element is selected after.
-4. **Hide per size.** The eye hides it on the screen size being edited (as Show on, saved and exported) instead of
-   only in the editor.
+4. **Hide per size.** Done (18 December 2026), tests: `tests/layers.spec.ts`. The eye hides the element on the screen
+   size being edited, with the same classes as Show on (saved and exported; copies of a shared header or footer too),
+   instead of only in the editor. A row hidden there is dimmed and its eye shows all the time; the eye and Show on in
+   the Design panel always agree. One undo step.
 
 ### Phase 6: components (large)
 Reusable pieces with linked copies and own words per copy, built on the symbols behind shared headers. Needs its own
