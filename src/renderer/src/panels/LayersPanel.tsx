@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { asOneStep } from '../editor/undoStep';
 import type { Component, Editor } from 'grapesjs';
 import { ChevronRight, Eye, EyeOff, Layers3 } from 'lucide-react';
 import { useEditorEvents } from '../editor/hooks';
@@ -66,6 +67,16 @@ function LayerRow({ c, depth, editor, open, toggle, selected }: {
   const isSel = selected.includes(c);
   const visible = editor.Layers.isVisible(c);
   const { name, icon: Icon } = describe(c);
+  const [renaming, setRenaming] = useState(false);
+  /** A new name; empty goes back to the usual one ("Box", "Heading"). */
+  const rename = (value: string) => {
+    setRenaming(false);
+    const next = value.trim();
+    if (next === (c.get('name') ?? '') || (!next && !c.get('name'))) return;
+    asOneStep(editor, () => (next ? c.set('name', next) : c.unset('name')));
+  };
+  // Hovering a row shows the element on the canvas.
+  const hover = (on: boolean) => editor.getModel().set('componentHovered', on ? c : undefined);
   return (
     <>
       <div
@@ -76,6 +87,8 @@ function LayerRow({ c, depth, editor, open, toggle, selected }: {
         style={{ paddingLeft: 4 + depth * 14 }}
         onClick={(e) => (e.shiftKey ? editor.selectToggle(c) : editor.select(c))}
         onDoubleClick={() => showElement(c)}
+        onMouseEnter={() => hover(true)}
+        onMouseLeave={() => hover(false)}
       >
         {kids.length ? (
           <button className={'tree-caret' + (isOpen ? ' open' : '')} aria-label={isOpen ? 'Collapse' : 'Expand'} onClick={(e) => { e.stopPropagation(); toggle(c.cid); }}>
@@ -85,7 +98,26 @@ function LayerRow({ c, depth, editor, open, toggle, selected }: {
           <span className="tree-caret" />
         )}
         <span className="tree-icon"><Icon size={14} /></span>
-        <span className="tree-name">{name}</span>
+        {renaming ? (
+          <input
+            autoFocus
+            aria-label="Name"
+            defaultValue={name}
+            className="tree-name tree-rename"
+            onFocus={(e) => e.currentTarget.select()}
+            onBlur={(e) => rename(e.target.value)}
+            onKeyDown={(e) => {
+              e.stopPropagation(); // the canvas shortcuts (Delete, arrows) are not for this field
+              if (e.key === 'Enter') e.currentTarget.blur();
+              if (e.key === 'Escape') setRenaming(false);
+            }}
+            onClick={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+          />
+        ) : (
+          <span className="tree-name" title="Double-click to rename"
+            onDoubleClick={(e) => { e.stopPropagation(); setRenaming(true); }}>{name}</span>
+        )}
         <button
           className={'icon-btn tree-action' + (visible ? '' : ' on')}
           aria-label={visible ? 'Hide' : 'Show'}

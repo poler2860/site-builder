@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 4 done**. Their checks pass since 18 December 2026: phase 3's, the reference site's header from an empty page, and phase 4's, its area card photo placed by hand. Phase 5 (layers) is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 4 done**. Their checks pass since 18 December 2026: phase 3's, the reference site's header from an empty page, and phase 4's, its area card photo placed by hand. Phase 5 (layers): update 1 of 4 done. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -269,6 +269,16 @@ Known limit: Free sets the side margins to 0 (or auto when centred), and In the 
 
 ### Phase 5: layers (small)
 Rename, lock, drag to reorder, show the hovered element on the canvas, hide per size.
+
+In four small updates:
+1. **Hover and rename.** Done (18 December 2026), tests: `tests/layers.spec.ts`. Hovering a row outlines the element
+   on the canvas in every frame that shows it, with its name in the frame being edited. Double-click a name to rename
+   it (Enter or leaving the field keeps it, Escape does not, empty goes back to the usual name); one undo step; keys
+   typed there do not reach the canvas. Double-clicking elsewhere on the row still shows the element.
+2. **Lock.** A locked element cannot be selected or moved on the canvas; its row still selects it.
+3. **Drag to reorder.** Rows dragged to another place or into another box, with a line where it lands.
+4. **Hide per size.** The eye hides it on the screen size being edited (as Show on, saved and exported) instead of
+   only in the editor.
 
 ### Phase 6: components (large)
 Reusable pieces with linked copies and own words per copy, built on the symbols behind shared headers. Needs its own
