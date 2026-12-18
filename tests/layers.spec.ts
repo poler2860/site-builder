@@ -1,9 +1,10 @@
 // Phase 5: the Layers panel in Design mode. Update 1: hovering a row shows the element; double-click renames.
-// Update 2: lock.
-import { test, expect, type Page } from '@playwright/test';
+// Update 2: lock. Update 3: drag rows to reorder.
+import { test, expect, type Locator, type Page } from '@playwright/test';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { closeApp, exportPage, launch, openTemplate, tempDir, type Launched } from './helpers';
+import { placeFor, zoneAt } from '../src/renderer/src/panels/treeDrop';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -145,6 +146,74 @@ test('the exported page is the same; unlock is one undo step back', async () => 
   await expect(anyUnlock()).toHaveCount(0);
   await cardIn().click({ position: { x: 4, y: 4 } });
   await expect(handles()).not.toHaveCount(0); // selectable on the canvas again
+});
+
+// ---- Drag to reorder (update 3) ----
+
+test('rules: where a row lands', () => {
+  expect([0.1, 0.5, 0.9].map((f) => zoneAt(f, true))).toEqual(['before', 'inside', 'after']);
+  expect([0.1, 0.4, 0.6].map((f) => zoneAt(f, false))).toEqual(['before', 'before', 'after']);
+  const row = { index: 3, childCount: 2, open: false };
+  expect(placeFor('before', row)).toEqual({ into: 'parent', index: 3 });
+  expect(placeFor('after', row)).toEqual({ into: 'parent', index: 4 });
+  expect(placeFor('inside', row)).toEqual({ into: 'row', index: 2 });
+  expect(placeFor('after', { ...row, open: true })).toEqual({ into: 'row', index: 0 }); // first of what shows below it
+});
+
+/** Drag a row to a point of another row (`at` is how far down it, 0 to 1); `during` runs before letting go. */
+async function dragRow(from: Locator, to: Locator, at: number, during?: () => Promise<void>) {
+  const a = (await from.boundingBox())!;
+  const b = (await to.boundingBox())!;
+  await win.mouse.move(a.x + 60, a.y + a.height / 2);
+  await win.mouse.down();
+  await win.mouse.move(a.x + 60, a.y + a.height / 2 + 8, { steps: 3 });
+  await win.mouse.move(b.x + 60, b.y + b.height * at, { steps: 8 });
+  await during?.();
+  await win.mouse.up();
+  await win.waitForTimeout(250);
+}
+const rootRows = () => win.locator('[role="treeitem"][style*="padding-left: 4px"]').allTextContents();
+
+test('a section dragged above another moves there; one undo step', async () => {
+  const before = await rootRows();
+  await dragRow(row('Call to action'), row('Three features'), 0.1, async () => {
+    await expect(row('Three features')).toHaveClass(/drop-before/);
+  });
+  const after = await rootRows();
+  expect(after.indexOf('Call to action')).toBe(after.indexOf('Three features') - 1);
+  await expect(selectedRow()).toHaveText('Call to action'); // what was dragged, not the row let go over
+  await expect.poll(async () => (await frame().locator('section, header, footer').allTextContents()).findIndex((t) => t.includes('Ready to work'))).toBeLessThan(
+    (await frame().locator('section, header, footer').allTextContents()).findIndex((t) => t.includes('What we do')));
+  await undo().click();
+  await expect.poll(rootRows).toEqual(before);
+});
+
+test('dropped on the middle of a box it goes inside; Escape cancels', async () => {
+  await heading().click();
+  const grid = selectedRow().locator('xpath=following-sibling::*[1]'); // the box of cards, right after the heading
+  await expect(grid).toHaveText('Box');
+  await dragRow(selectedRow(), grid, 0.5, () => win.keyboard.press('Escape'));
+  expect(await heading().evaluate((h) => h.parentElement!.tagName)).not.toBe('DIV');
+  await dragRow(row('Heading'), grid, 0.5, async () => {
+    await expect(grid).toHaveClass(/drop-inside/);
+  });
+  /** The heading sits with the cards, in their box. */
+  const withCards = () => heading().evaluate((h) => [...h.parentElement!.children].some((e) => e.querySelector(':scope > h3')?.textContent === 'First thing'));
+  await expect.poll(withCards).toBe(true);
+  await undo().click();
+  await expect.poll(withCards).toBe(false);
+});
+
+test('a box does not go into what it holds', async () => {
+  // Under "Three features": the box of cards, then its cards one level deeper.
+  const gridRow = win.locator('[role="treeitem"][style*="padding-left: 18px"]').filter({ hasText: /^Box$/ });
+  const cardRow = win.locator('[role="treeitem"][style*="padding-left: 32px"]').first();
+  await expect(gridRow).toHaveAttribute('aria-expanded', 'true');
+  const before = await frame().locator('h3').allTextContents();
+  await dragRow(gridRow, cardRow, 0.5, async () => {
+    await expect(win.locator('.drop-inside, .drop-before, .drop-after')).toHaveCount(0);
+  });
+  expect(await frame().locator('h3').allTextContents()).toEqual(before);
 });
 
 test('no errors on the page', () => {

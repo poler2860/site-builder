@@ -132,7 +132,7 @@ export type Source = Component | ComponentDefinition;
 const existing = (s: Source): Component | undefined => (typeof (s as Component).getId === 'function' ? (s as Component) : undefined);
 
 /** Can `source` go into `parent`? The engine's rules, and shared headers and footers stay apart from the page. */
-function accepts(editor: Editor, parent: Component, source: Source, index: number) {
+export function accepts(editor: Editor, parent: Component, source: Source, index: number) {
   const comp = existing(source);
   if (comp && within(parent, comp)) return false;
   if (sharedRoot(editor, parent) !== (comp ? sharedRoot(editor, comp) : null)) return false;
