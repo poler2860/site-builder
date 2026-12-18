@@ -108,12 +108,14 @@ export function NumberInput({
 
 /** Number input that may be empty (no value). */
 export function OptionalNumber({
-  value, onChange, label, min = 0, max = 4000, unit = 'px', placeholder = '–', width = 72, className = '',
+  value, onChange, label, min = 0, max = 4000, unit = 'px', placeholder = '–', width = 72, className = '', auto, onAuto, title,
 }: {
   value: number | null; onChange(v: number | null): void; label: string; min?: number; max?: number; unit?: string;
   placeholder?: string; width?: number | string; className?: string;
+  /** "auto" is set (shown in place of a number), and typing "auto" calls onAuto. */
+  auto?: boolean; onAuto?(): void; title?: string;
 }) {
-  const shown = value === null ? '' : String(value);
+  const shown = auto ? 'auto' : value === null ? '' : String(value);
   const { ref, text, typed, type, finish } = useDraft(shown);
   const clamp = (n: number) => Math.min(max, Math.max(min, n));
   const valid = (raw: string) => !!raw.trim() && Number.isFinite(Number(raw)) && clamp(Number(raw)) === Number(raw);
@@ -126,8 +128,13 @@ export function OptionalNumber({
         value={text}
         ref={ref}
         onFocus={(e) => e.currentTarget.select()}
+        title={title}
         onBlur={() => {
           if (typed === null) return;
+          if (onAuto && typed.trim().toLowerCase() === 'auto') {
+            onAuto();
+            return finish('auto');
+          }
           if (valid(typed)) return finish(typed); // already reported while typing
           const n = typed.trim() ? parseFloat(typed) : null;
           if (n !== null && !Number.isFinite(n)) return finish(null);

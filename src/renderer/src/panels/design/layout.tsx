@@ -230,9 +230,9 @@ function SpaceBox({ box, children }: { box: Box; children?: React.ReactNode }) {
   };
   const values = SIDES.map(value);
   const [linked, setLinked] = useState(() => values.every((v) => v.n === values[0].n && !v.auto));
-  const change = (side: Side, n: number | null) => {
-    const v = n === null ? '0px' : `${n}px`;
-    set(linked ? Object.fromEntries(sides.map((s) => [s, v])) : { [`${box}-${side}`]: v });
+  const change = (side: Side, n: number | null | 'auto') => {
+    const v = n === null ? '0px' : n === 'auto' ? 'auto' : `${n}px`;
+    set(linked ? Object.fromEntries(sides.map((s) => [s, v])) : { [`${box}-${side}`]: v }, n === 'auto');
   };
   const name = BOX_LABEL[box];
   return (
@@ -245,7 +245,11 @@ function SpaceBox({ box, children }: { box: Box; children?: React.ReactNode }) {
       </div>
       {SIDES.map((side, i) => (
         <OptionalNumber key={side} className={`side ${side}`} width={40} unit="" label={`${name} ${side}`} min={box === 'margin' ? -400 : 0} max={800}
-          value={values[i].n} placeholder={values[i].auto ? 'auto' : '0'} onChange={(n) => change(side, n)} />
+          value={values[i].n} placeholder="0" onChange={(n) => change(side, n)}
+          {...(box === 'margin' && {
+            auto: values[i].auto, onAuto: () => change(side, 'auto'),
+            title: 'A number, or auto to take all the room left on this side (pushes it to the other end of a row)',
+          })} />
       ))}
       <div className="space-inner">{children}</div>
     </div>
