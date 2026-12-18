@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 5 done**. Their checks pass since 18 December 2026: phase 3's, the reference site's header from an empty page, and phase 4's, its area card photo placed by hand. Phase 6 (components) is next: its plan is below, with two open decisions (4 and 5). Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 5 done**. Their checks pass since 18 December 2026: phase 3's, the reference site's header from an empty page, and phase 4's, its area card photo placed by hand. Phase 6 (components): update 1 of 5 done. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -316,7 +316,13 @@ style to each linked copy (as for shared headers and footers today); every style
 per language, as shared headers do. The exported page is plain HTML, as now. Each action is one undo step.
 
 **In small updates**, each with its own tests:
-1. **Make a component and place copies.** Button, name, Insert's Components list, marks in Layers and on the card.
+1. **Make a component and place copies.** Done (18 December 2026), tests: `tests/components.spec.ts`, in
+   `editor/components.ts`. "Make a component" in the Design panel (not for a whole section, what is part of one or of
+   a shared header or footer, or what holds one; the button says why), with a name; one undo step. Insert has a
+   Components tab: a preview with its styles and the number of copies; a click places a copy as Elements are placed,
+   after the copy when the selection is inside one. Copies have their own icon and colour in Layers, and the
+   selection card says "Component, 3 copies". Copies are plain HTML in the exported page. Dragging from the list is
+   for later; for now a click places it. Words are still shared until update 2.
 2. **Own words and pictures.** Per copy by default; Same in every copy; Use in every copy.
 3. **Own styles.** "Only this copy" per style: `styles.ts` skips copies that keep that style as their own (a list
    saved on the element), and Reset puts it back in step.
@@ -362,5 +368,5 @@ Milestone 6 continues on `master`; both modes need links, pages and export. Sugg
 | 1 | Real layout with optional free position, or free drawing everywhere? | Real layout (agreed 16 December 2026) |
 | 2 | Separate Design mode, or replace today's editor? | Separate mode (agreed 16 December 2026) |
 | 3 | Phase 0 before milestone 6 links? | Yes (agreed 16 December 2026) |
-| 4 | Components in 0.7.0, or later? | Open. Phases 3 to 5 are done; proposed: in 0.7.0 |
-| 5 | Words in a copy of a component: its own, or the same in every copy? | Open. Proposed: its own by default, as in other design tools; headers and footers stay the same everywhere |
+| 4 | Components in 0.7.0, or later? | In 0.7.0 (agreed 18 December 2026) |
+| 5 | Words in a copy of a component: its own, or the same in every copy? | Its own by default; headers and footers stay the same everywhere (agreed 18 December 2026) |

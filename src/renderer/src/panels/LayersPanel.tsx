@@ -6,7 +6,8 @@ import { accepts } from '../canvas/reorder';
 import { placeFor, zoneAt, type Zone } from './treeDrop';
 import { asOneStep } from '../editor/undoStep';
 import type { Component, Editor } from 'grapesjs';
-import { ChevronRight, Eye, EyeOff, Layers3, Lock, LockOpen } from 'lucide-react';
+import { ChevronRight, Component as ComponentIcon, Eye, EyeOff, Layers3, Lock, LockOpen } from 'lucide-react';
+import { isComponent } from '../editor/components';
 import { useEditorEvents } from '../editor/hooks';
 import { showElement } from '../ui/editorActions';
 import { describe } from '../editor/names';
@@ -164,7 +165,9 @@ function LayerRow({ c, depth, editor, open, toggle, selected }: {
   const locked = c.get('locked') === true;
   const drag = useContext(RowDrag)!;
   const dropHere = drag.drop?.row === c ? drag.drop.zone : undefined;
-  const { name, icon: Icon } = describe(c);
+  const { name, icon: Plain } = describe(c);
+  const copy = isComponent(editor, c); // a copy of a component: its own icon and colour
+  const Icon = copy ? ComponentIcon : Plain;
   const [renaming, setRenaming] = useState(false);
   /** A new name; empty goes back to the usual one ("Box", "Heading"). */
   const rename = (value: string) => {
@@ -182,7 +185,7 @@ function LayerRow({ c, depth, editor, open, toggle, selected }: {
         aria-selected={isSel}
         aria-expanded={kids.length ? isOpen : undefined}
         data-cid={c.cid}
-        className={'tree-row' + (isSel ? ' selected' : '') + (visible ? '' : ' hidden-layer') + (dropHere ? ` drop-${dropHere}` : '')}
+        className={'tree-row' + (isSel ? ' selected' : '') + (visible ? '' : ' hidden-layer') + (dropHere ? ` drop-${dropHere}` : '') + (copy ? ' is-component' : '')}
         onPointerDown={(e) => drag.start(c, e)}
         style={{ paddingLeft: 4 + depth * 14 }}
         onClick={(e) => !drag.justDragged() && (e.shiftKey ? editor.selectToggle(c) : editor.select(c))}

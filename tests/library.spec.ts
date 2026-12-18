@@ -21,9 +21,9 @@ const settle = () => win.waitForTimeout(600); // a burst of edits becomes one un
 
 async function insert(name: string) {
   await tab('Insert');
-  if (!(await tile(name).count())) {
-    const other = win.getByRole('group', { name: 'What to add' }).locator('button[aria-pressed="false"]');
-    await other.click();
+  for (const kind of ['Sections', 'Elements']) {
+    if (await tile(name).count()) break;
+    await win.getByRole('group', { name: 'What to add' }).getByRole('button', { name: kind, exact: true }).click();
   }
   await tile(name).click();
   await win.waitForTimeout(60);

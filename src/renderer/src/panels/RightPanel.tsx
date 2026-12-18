@@ -1,4 +1,5 @@
-import { MousePointer2 } from 'lucide-react';
+import { Component as ComponentIcon, MousePointer2 } from 'lucide-react';
+import { copiesOf, isComponent, mainOf } from '../editor/components';
 import { DesignPanel } from './design/DesignPanel';
 import { SiteStylesPanel } from './SiteStylesPanel';
 import { useEditorEvents } from '../editor/hooks';
@@ -11,11 +12,17 @@ const TABS: { id: RightTab; label: string }[] = [
 ];
 
 export function RightPanel() {
-  const editor = useEditorEvents('component:toggled component:update:name');
+  const editor = useEditorEvents('component:toggled component:update:name component:add component:remove');
   const tab = useApp((s) => s.rightTab);
   const setTab = useApp((s) => s.setRightTab);
   const sel = editor.getSelected();
   const info = sel ? describe(sel) : null;
+  // A copy of a component says so, with how many copies there are.
+  const main = sel && isComponent(editor, sel) ? mainOf(editor, sel) : undefined;
+  if (info && main) {
+    const n = copiesOf(editor, main);
+    Object.assign(info, { icon: ComponentIcon, hint: `Component, ${n === 1 ? '1 copy' : `${n} copies`}` });
+  }
 
   return (
     <aside className="right-panel">

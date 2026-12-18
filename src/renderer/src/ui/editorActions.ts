@@ -42,7 +42,7 @@ const isContainer = (c: Component) =>
   ['div', 'form', 'article', 'aside', 'ul'].includes(String(c.get('tagName'))) && !c.components().models.some((k) => k.get('type') === 'textnode');
 
 /** Where a clicked block goes: elements into or after the selected one, sections below the current section. */
-function target(editor: Editor, isElement: boolean): { parent: Component; at: number } {
+export function target(editor: Editor, isElement: boolean): { parent: Component; at: number } {
   const wrapper = editor.getWrapper()!;
   const selected = editor.getSelected();
   const section = topLevel(selected);

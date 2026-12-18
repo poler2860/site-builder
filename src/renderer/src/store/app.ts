@@ -5,7 +5,7 @@ import { readViewPrefs, saveViewPrefs } from './viewPrefs';
 
 export type Screen = 'start' | 'editor';
 export type LeftTab = 'pages' | 'layers' | 'insert';
-export type InsertTab = 'sections' | 'elements';
+export type InsertTab = 'sections' | 'elements' | 'components';
 export type RightTab = 'design' | 'site';
 /** Simple: one screen size at a time. Design: all sizes side by side (trial). */
 export type EditorMode = 'simple' | 'design';

@@ -11,6 +11,7 @@ import { useTheme } from '../../theme/state';
 import { Advanced } from './Advanced';
 import { Content } from './Content';
 import { SectionActions } from './SectionActions';
+import { ComponentActions } from './ComponentActions';
 import { ShowOn } from './ShowOn';
 import { Order } from './Order';
 import { Position } from './Position';
@@ -78,6 +79,7 @@ export function DesignPanel({ comp }: { comp: Component }) {
       )}
       <div className="design-panel" key={comp.cid}>
         <SectionActions />
+        {kind !== 'page' && <ComponentActions />}
         <Content />
         {kind !== 'page' && <ShowOn />}
         {kind !== 'page' && <Order />}
