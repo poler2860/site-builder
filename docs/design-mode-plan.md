@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 2 done; all four updates of phase 3 done**. Its check (the reference site's header from an empty page) found five things missing, listed under phase 3 as updates 5 to 9; updates 5 to 9 are done; the check is to be run again. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 2 done; all four updates of phase 3 done**. Its check (the reference site's header from an empty page) found five things missing, listed under phase 3 as updates 5 to 9; updates 5 to 9 are done, and the check passes (18 December 2026). One difference is left: the order of elements on a screen size. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -201,6 +201,21 @@ What is missing, as five more small updates before phase 3 is done:
    fold into a menu button, which opens them as a panel under it, over what is below; near the left edge of the
    screen it opens to the right. Escape, a click elsewhere or a link closes it. While it is selected in the editor,
    the links show, to be edited.
+
+**The check again** (18 December 2026), on a new copy of the reference site, with the tools, the panel and Insert only,
+no custom CSS. The header has the same size as the real one at all three sizes (1440 × 88, 768 × 65, 390 × 65) and
+looks the same on desktop: the bar with a line along the bottom, the brand as a link, the Menu with plain links
+pushed to the right, the languages with the chosen one underlined, the outlined Contact button. On tablets and phones
+the group name and Contact are hidden and the menu folds. It found three more things, fixed:
+- Text drawn with the Text tool had the site's paragraph spacing (1em below); it now has none, as in a stack the gap
+  keeps texts apart.
+- `auto` typed in one Outside box went on all four sides while they were linked; it now goes on its own side only,
+  and unlinks them.
+- A background from a style class (a button's) showed as None, so None could not take it away. It now shows as a
+  colour, as it looks, and None removes it.
+
+Left over: on phones the real header has the menu button after the languages; here it comes before them, as the
+order cannot change with the screen size. A later update: **order on a screen size** (for example "last on phones").
 
 ### Phase 4: free position (medium)
 Free switch, pins, snap guides, align and distribute, stacking order, return to flow on small sizes.
