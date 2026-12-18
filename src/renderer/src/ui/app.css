@@ -650,3 +650,7 @@ button.swatch:hover { transform: scale(1.08); }
 .tree-row.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
 .tree-row.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
 .tree-row.drop-inside { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.component-note { display: flex; gap: 6px; align-items: flex-start; }
+.component-note svg { flex: none; margin-top: 2px; color: var(--component, #7c3aed); }
+.block-sub { color: var(--text-muted); font-weight: 400; }
+.tree-row.is-component .tree-icon, .tree-row.is-component .tree-name { color: var(--component, #7c3aed); }

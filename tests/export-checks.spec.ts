@@ -40,7 +40,10 @@ const found = async () => {
 };
 const insert = async (name: string) => {
   await tab('Insert');
-  if (!(await tile(name).count())) await win.getByRole('group', { name: 'What to add' }).locator('button[aria-pressed="false"]').click();
+  for (const kind of ['Sections', 'Elements']) {
+    if (await tile(name).count()) break;
+    await win.getByRole('group', { name: 'What to add' }).getByRole('button', { name: kind, exact: true }).click();
+  }
   await tile(name).click();
   await win.waitForTimeout(100);
   await tab('Design');
