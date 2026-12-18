@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 2 done; all four updates of phase 3 done**. Its check (the reference site's header from an empty page) found five things missing, listed under phase 3 as updates 5 to 9; updates 5 to 9 are done, and the check passes (18 December 2026). One difference is left: the order of elements on a screen size. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 2 done; all four updates of phase 3 done**. Its check (the reference site's header from an empty page) found five things missing, listed under phase 3 as updates 5 to 9; updates 5 to 9 are done, and the check passes (18 December 2026), with order on a screen size added after it. Phase 4 is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -216,6 +216,10 @@ the group name and Contact are hidden and the menu folds. It found three more th
 
 Left over: on phones the real header has the menu button after the languages; here it comes before them, as the
 order cannot change with the screen size. A later update: **order on a screen size** (for example "last on phones").
+
+**Order on a screen size.** Done (18 December 2026), tests: `tests/item-order.spec.ts`. An element in a row, stack or
+grid has Order, under Show on: First, In place or Last, for the screen size being edited (CSS `order`). Last on Tablet
+holds on phones too, unless Mobile has its own; In place on a smaller size undoes a larger size's choice there.
 
 ### Phase 4: free position (medium)
 Free switch, pins, snap guides, align and distribute, stacking order, return to flow on small sizes.
