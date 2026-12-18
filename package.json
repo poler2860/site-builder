@@ -14,7 +14,8 @@
     "postinstall": "install-electron",
     "fonts": "node scripts/build-fonts.mjs",
     "icons": "node scripts/build-icons.mjs",
-    "test": "electron-vite build && playwright test"
+    "test": "electron-vite build && playwright test",
+    "test:hidden": "electron-vite build && xvfb-run --auto-servernum --server-args=\"-screen 0 1920x1080x24\" playwright test"
   },
   "dependencies": {
     "@grapesjs/react": "2.0.0",

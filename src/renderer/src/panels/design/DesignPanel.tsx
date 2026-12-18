@@ -50,6 +50,20 @@ export function DesignPanel({ comp }: { comp: Component }) {
     view?.addEventListener('resize', measure);
     return () => view?.removeEventListener('resize', measure);
   }, [view]);
+  // Class changes (Show on, plain links) send no editor event: listen to the element's classes themselves.
+  useEffect(() => {
+    const classes = comp.classes;
+    let frame = 0;
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+    classes.on('add remove reset', later);
+    return () => {
+      cancelAnimationFrame(frame);
+      classes.off('add remove reset', later);
+    };
+  }, [comp]);
   // The change itself shows after the browser has applied the theme or the new screen size.
   useEffect(() => {
     const t = setTimeout(measure, 60);

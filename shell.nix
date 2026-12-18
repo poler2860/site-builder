@@ -46,6 +46,8 @@ pkgs.mkShell {
     # npm run dist:linux (pacman package)
     pkgs.fpm
     pkgs.libarchive # bsdtar
+    # npm run test:hidden: the app's windows open on a screen nobody sees
+    pkgs.xvfb-run
   ];
 
   # Use the Electron above instead of the one npm downloads.
