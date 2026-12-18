@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 3 done** (the check, the reference site's header from an empty page, passes since 18 December 2026); **phase 4: updates 1 to 3 of 5 done**, update 4 (align, distribute and stacking order) is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 3 done** (the check, the reference site's header from an empty page, passes since 18 December 2026); **phase 4: updates 1 to 4 of 5 done**, update 5 (off the page warning, then the check) is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -243,7 +243,13 @@ In five small updates:
    content, and the centre) and on the elements next to it, within 6 screen pixels at any zoom; the nearest line wins
    on each axis. Red lines show every line it sits on, from it to what it caught on. Ctrl (pressed once the drag has
    started: Ctrl at the press selects) lets it go anywhere. What is under the mouse is not outlined meanwhile.
-4. **Align, distribute and stacking order.** For several free elements; in front and behind (`Ctrl+]`, `Ctrl+[`).
+4. **Align, distribute and stacking order.** Done (18 December 2026), tests: `tests/free-arrange.spec.ts`, rules in
+   `canvas/align.ts`. A free element's Position section has Align: six buttons (left, centres across, right, top,
+   middles, bottom) that line it up in its box, or, with several free elements of one box selected, with each other;
+   and Even gaps across and down for three or more (the outer ones stay). Stacking: Back, Normal or Front; Front goes
+   over the neighbours already in front, Back under the other elements of its box, which gets `isolation: isolate`
+   so the element stays above the box's background. `Ctrl+]` and `Ctrl+[` step it, by key position (any keyboard
+   layout). One undo step each. Order is hidden for a free element: it has no place in the order.
 5. **Off the page.** A warning when a free element leaves its box or the page on a screen size. Then the check.
 
 ### Phase 5: layers (small)

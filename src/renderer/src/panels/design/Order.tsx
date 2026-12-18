@@ -11,7 +11,7 @@ export function Order() {
   const parent = comp.parent();
   const box = parent && elementOf(editor, parent);
   const display = box ? box.ownerDocument.defaultView!.getComputedStyle(box).display : '';
-  if (!/flex|grid/.test(display)) return null; // order only means something in a row, stack or grid
+  if (!/flex|grid/.test(display) || snap.computed?.position === 'absolute') return null; // free: not in the order // order only means something in a row, stack or grid
   const n = Number(snap.computed?.order) || 0;
   const value: Place = n < 0 ? 'first' : n > 0 ? 'last' : 'placed';
   const pick = (v: Place) => set({ order: v === 'first' ? '-1' : v === 'last' ? '1' : device === 'desktop' ? '' : '0' }, true);

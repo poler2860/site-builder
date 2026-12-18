@@ -17,7 +17,8 @@ import { componentAt, findDrop, type Drop } from './reorder';
 import { drawnElement, isDrawTool, type DrawTool } from './draw';
 import { flushEdits } from '../editor/flush';
 import { asOneStep } from '../editor/undoStep';
-import { boxOf, freeMover, isFree, snapLinesFor } from './freeMove';
+import { boxOf, freeMover, isFree, layerIn, setLayer, snapLinesFor } from './freeMove';
+import { stepLayer } from './align';
 import { snapMove, type Guide, type Lines } from './snap';
 
 const HANDLES: Handle[] = ['n', 'e', 's', 'w', 'nw', 'ne', 'sw', 'se']; // corners last: on top
@@ -587,6 +588,17 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
       const device = useApp.getState().device;
       setStyles(editor, comp, device, freeMover(editor, comp, device)(dx, dy));
     } else moveInOrder(editor, e.key as Arrow);
+    poke();
+  });
+
+  // Ctrl+] and Ctrl+[: a free element one step to the front or the back (by key position, for any keyboard layout).
+  listen(window, 'keydown', (e: KeyboardEvent) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || (e.code !== 'BracketRight' && e.code !== 'BracketLeft') || isTyping(editor)) return;
+    const comp = editor.getSelectedAll().length === 1 ? editor.getSelected() : undefined;
+    const frame = activeFrame(editor);
+    if (!comp || !isFree(comp, frame)) return;
+    e.preventDefault();
+    setLayer(editor, comp, stepLayer(layerIn(comp, frame), e.code === 'BracketRight' ? 1 : -1), useApp.getState().device, frame);
     poke();
   });
 
