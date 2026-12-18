@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { asOneStep } from '../editor/undoStep';
 import type { Component, Editor } from 'grapesjs';
-import { ChevronRight, Eye, EyeOff, Layers3 } from 'lucide-react';
+import { ChevronRight, Eye, EyeOff, Layers3, Lock, LockOpen } from 'lucide-react';
 import { useEditorEvents } from '../editor/hooks';
 import { showElement } from '../ui/editorActions';
 import { describe } from '../editor/names';
 
-const EVENTS = 'component:add component:remove component:update:components component:toggled component:update:name layer:component page';
+const EVENTS = 'component:add component:remove component:update:components component:toggled component:update:name component:update:locked layer:component page';
 
 const visibleChildren = (c: Component) =>
   c.components().filter((ch: Component) => ch.get('type') !== 'textnode' && ch.get('layerable') !== false);
@@ -66,6 +66,7 @@ function LayerRow({ c, depth, editor, open, toggle, selected }: {
   const isOpen = open.has(c.cid);
   const isSel = selected.includes(c);
   const visible = editor.Layers.isVisible(c);
+  const locked = c.get('locked') === true;
   const { name, icon: Icon } = describe(c);
   const [renaming, setRenaming] = useState(false);
   /** A new name; empty goes back to the usual one ("Box", "Heading"). */
@@ -118,6 +119,15 @@ function LayerRow({ c, depth, editor, open, toggle, selected }: {
           <span className="tree-name" title="Double-click to rename"
             onDoubleClick={(e) => { e.stopPropagation(); setRenaming(true); }}>{name}</span>
         )}
+        <button
+          className={'icon-btn tree-action' + (locked ? ' on' : '')}
+          aria-label={locked ? 'Unlock' : 'Lock'}
+          aria-pressed={locked}
+          title={locked ? 'Unlock: select and move it on the canvas again' : 'Lock: clicks on the canvas go through it'}
+          onClick={(e) => { e.stopPropagation(); asOneStep(editor, () => (locked ? c.unset('locked') : c.set('locked', true))); }}
+        >
+          {locked ? <Lock size={14} /> : <LockOpen size={14} />}
+        </button>
         <button
           className={'icon-btn tree-action' + (visible ? '' : ' on')}
           aria-label={visible ? 'Hide' : 'Show'}
