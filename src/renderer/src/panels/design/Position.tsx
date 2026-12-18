@@ -1,12 +1,17 @@
 // Position: in the flow (the box's layout places it), or free (placed by hand in its box, pinned to a side or the
 // centre). Written for the screen size being edited, so a free element can return to the flow on phones.
+import { useEffect, useReducer } from 'react';
 import {
   AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignHorizontalDistributeCenter,
   AlignStartHorizontal, AlignStartVertical, AlignVerticalDistributeCenter,
 } from 'lucide-react';
 import type { AlignTo, Layer } from '../../canvas/align';
 import { activeFrame, elementOf } from '../../canvas/frames';
-import { alignFree, arrangeGroup, distributeFree, layerIn, setLayer } from '../../canvas/freeMove';
+import { alignFree, arrangeGroup, distributeFree, layerIn, overflows, setLayer } from '../../canvas/freeMove';
+import { DEVICES } from '../../editor/config';
+import { DEVICE_ORDER } from '../../editor/styles';
+import type { DeviceId } from '../../store/app';
+import { TriangleAlert } from 'lucide-react';
 import { freeStyles, offsetOf, offsetStyles, pinXStyles, pinYStyles, readPins, type PinX, type PinY, type Placed, type Room } from '../../canvas/freeRules';
 import { setStyles } from '../../editor/styles';
 import { asOneStep } from '../../editor/undoStep';
@@ -53,6 +58,7 @@ export function Position() {
 
   return (
     <Section title="Position">
+      <TooFar />
       <StyleRow label="Position" props={['position']} hint="Free: placed by hand in its box, over what is there">
         <Segmented<Mode> label="Position" value={free ? 'free' : 'flow'} onChange={pick}
           options={[{ value: 'flow', label: 'In the flow' }, { value: 'free', label: 'Free' }]} />
@@ -122,5 +128,39 @@ function Arrange() {
           options={[{ value: 'behind', label: 'Back' }, { value: 'normal', label: 'Normal' }, { value: 'front', label: 'Front' }]} />
       </StyleRow>
     </>
+  );
+}
+
+const names = (ds: DeviceId[]) => ds.map((d) => DEVICES[d].name).join(' and ');
+
+/** Where it goes too far, on any screen size, with a way back into the layout on the smaller ones. */
+function TooFar() {
+  const { editor, comp } = useDesign();
+  const found = overflows(editor, comp);
+  // The frames may apply a change (an undo, say) after this is drawn: look again a moment later.
+  const key = JSON.stringify(found);
+  const [, recheck] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const t = setTimeout(() => JSON.stringify(overflows(editor, comp)) !== key && recheck(), 150);
+    return () => clearTimeout(t);
+  });
+  if (!found.length) return null;
+  const on = (kind: string) => DEVICE_ORDER.filter((d) => found.some((f) => f.device === d && f.kind === kind));
+  const lines = [
+    [on('page'), (n: string) => `Off the page on ${n}: visitors cannot see all of it.`],
+    [on('cut'), (n: string) => `Cut off by its box on ${n}.`],
+    [on('box'), (n: string) => `Sticks out of its box on ${n}.`],
+  ] as const;
+  // Smaller sizes where part of it is lost can put it back in the layout.
+  const fix = DEVICE_ORDER.filter((d) => d !== 'desktop' && found.some((f) => f.device === d && f.kind !== 'box'));
+  return (
+    <div className="device-note warn-note" role="status">
+      <TriangleAlert size={15} />
+      <span>{lines.filter(([ds]) => ds.length).map(([ds, say]) => say(names(ds))).join(' ')}</span>
+      {fix.map((d) => (
+        <button key={d} type="button" className="link-btn"
+          onClick={() => setStyles(editor, comp, d, { position: 'static' }, true)}>In the flow on {DEVICES[d].name}</button>
+      ))}
+    </div>
   );
 }
