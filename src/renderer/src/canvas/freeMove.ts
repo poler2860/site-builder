@@ -3,7 +3,9 @@ import type { Component, Editor, Frame } from 'grapesjs';
 import { readStyles, setStyles, type Styles } from '../editor/styles';
 import { asOneStep } from '../editor/undoStep';
 import type { DeviceId } from '../store/app';
-import { offsetOf, offsetStyles, readPins } from './freeRules';
+import { offsetOf, offsetStyles, overflowOf, readPins, type Overflow } from './freeRules';
+import { frameDevice, isMirror } from './frames';
+import { useApp } from '../store/app';
 import type { Box } from './geometry';
 import { BEHIND_BOX, alignMoves, distributeMoves, layerOf, layerZ, type AlignTo, type Layer, type Move } from './align';
 import { linesOf, type Lines } from './snap';
@@ -120,4 +122,24 @@ export function setLayer(editor: Editor, comp: Component, layer: Layer, device: 
     if (layer === 'behind' && view.getComputedStyle(el.parentElement!).isolation !== 'isolate') setStyles(editor, parent, 'desktop', BEHIND_BOX, true);
     setStyles(editor, comp, device, { 'z-index': z === 'auto' && device === 'desktop' ? '' : z }, true);
   });
+}
+
+// ---- Going too far ------------------------------------------------------------
+
+/** On which screen sizes a free element leaves the page or its box (frames that show it, in Design mode). */
+export function overflows(editor: Editor, comp: Component): { device: DeviceId; kind: Exclude<Overflow, null> }[] {
+  const frames = editor.Canvas.getFrames();
+  // In Design mode the main frame is Desktop and the copies the other sizes; otherwise one frame, the size edited.
+  const design = frames.some(isMirror);
+  const out: { device: DeviceId; kind: Exclude<Overflow, null> }[] = [];
+  for (const f of design ? frames : frames.slice(0, 1)) {
+    const el = comp.getEl(f) as HTMLElement | undefined;
+    const box = el?.parentElement;
+    if (!el?.isConnected || !box || !isFree(comp, f) || !el.getClientRects().length) continue;
+    const doc = el.ownerDocument;
+    const clips = /hidden|clip|auto|scroll/.test(doc.defaultView!.getComputedStyle(box).overflow);
+    const kind = overflowOf(boxOf(el), roomOf(el), doc.documentElement.clientWidth, clips);
+    if (kind) out.push({ device: design ? frameDevice(f) : useApp.getState().device, kind });
+  }
+  return out;
 }

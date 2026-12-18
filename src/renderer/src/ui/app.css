@@ -529,6 +529,7 @@ button.swatch:hover { transform: scale(1.08); }
 .ctl-note { font-size: var(--fs-sm); color: var(--text-muted, inherit); }
 .show-on [aria-pressed="false"] svg { opacity: .3; }
 .show-on .hidden-note { margin: 8px 0 0; border: 0; border-radius: var(--radius-sm, 6px); }
+.warn-note { margin: 0 0 10px; border: 0; border-radius: var(--radius-sm, 6px); background: color-mix(in srgb, var(--danger) 10%, transparent); color: var(--danger); }
 .link-btn { flex-basis: 100%; padding: 0 0 0 23px; border: 0; background: none; color: inherit; text-align: left; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .select.wide { width: 100%; min-width: 0; }
 .btn.full { width: 100%; margin: 4px 0 10px; }

@@ -59,3 +59,19 @@ export function offsetStyles(pin: PinX | PinY, axis: 'x' | 'y', n: number): Styl
   if (pin === 'center') return axis === 'x' ? { left: r(n), right: r(-n) } : { top: r(n), bottom: r(-n) };
   return { [pin]: r(n) };
 }
+
+/**
+ * Where a free element goes too far on one screen size: off the page (visitors cannot see that part, or the page
+ * scrolls sideways), cut off by its box (which hides what sticks out), or only out of its box (allowed, but
+ * often a mistake). Null when it stays inside. Half a pixel is allowed for rounding.
+ */
+export type Overflow = 'page' | 'cut' | 'box' | null;
+
+export function overflowOf(el: Box2, box: Box2, pageWidth: number, boxClips: boolean): Overflow {
+  const out = (inner: Box2, outer: Box2) =>
+    inner.x < outer.x - 0.5 || inner.y < outer.y - 0.5 || inner.x + inner.width > outer.x + outer.width + 0.5 || inner.y + inner.height > outer.y + outer.height + 0.5;
+  if (el.x < -0.5 || el.x + el.width > pageWidth + 0.5) return 'page';
+  if (!out(el, box)) return null;
+  return boxClips ? 'cut' : 'box';
+}
+interface Box2 { x: number; y: number; width: number; height: number }

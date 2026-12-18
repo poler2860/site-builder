@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 3 done** (the check, the reference site's header from an empty page, passes since 18 December 2026); **phase 4: updates 1 to 4 of 5 done**, update 5 (off the page warning, then the check) is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 3 done** (the check, the reference site's header from an empty page, passes since 18 December 2026); **phase 4: all five updates done**; its check is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -250,7 +250,11 @@ In five small updates:
    over the neighbours already in front, Back under the other elements of its box, which gets `isolation: isolate`
    so the element stays above the box's background. `Ctrl+]` and `Ctrl+[` step it, by key position (any keyboard
    layout). One undo step each. Order is hidden for a free element: it has no place in the order.
-5. **Off the page.** A warning when a free element leaves its box or the page on a screen size. Then the check.
+5. **Off the page.** Done (18 December 2026), tests: `tests/free-warning.spec.ts`. At the top of Position, a warning
+   lists the screen sizes where a free element is off the page (visitors cannot see all of it), cut off by its box,
+   or only sticks out of it; for Tablet and Mobile where part of it is lost, "In the flow on …" puts it back in the
+   layout there. In Design mode every frame is checked (the main frame is Desktop). It looks again a moment after
+   drawing, as the frames apply an undo a little later. Then the check.
 
 ### Phase 5: layers (small)
 Rename, lock, drag to reorder, show the hovered element on the canvas, hide per size.
