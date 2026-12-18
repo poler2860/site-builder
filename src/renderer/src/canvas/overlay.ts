@@ -17,6 +17,7 @@ import { componentAt, findDrop, type Drop } from './reorder';
 import { drawnElement, isDrawTool, type DrawTool } from './draw';
 import { flushEdits } from '../editor/flush';
 import { asOneStep } from '../editor/undoStep';
+import { isLocked } from '../editor/lock';
 import { boxOf, freeMover, isFree, layerIn, setLayer, snapLinesFor } from './freeMove';
 import { stepLayer } from './align';
 import { snapMove, type Guide, type Lines } from './snap';
@@ -177,7 +178,7 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
       else if (!typing) {
         mark('ov-size', { x: box.x + box.width / 2, y: box.y + box.height }, `${Math.round(box.width / zoom)} × ${Math.round(box.height / zoom)}`);
       }
-      if (!typing && canResize(one) && !isDrawTool(useApp.getState().tool)) { // a drawing tool draws, also over handles
+      if (!typing && canResize(one) && !isLocked(one) && !isDrawTool(useApp.getState().tool)) { // a drawing tool draws, also over handles
         shown = handlesOf(one, el);
         // Too small for eight handles: keep one.
         if (!resizing && Math.min(box.width, box.height) < 20) shown = shown.filter((h) => (box.width >= 20 && h === 'e') || (box.height >= 20 && h === 's') || h === 'se');
@@ -281,7 +282,7 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
     const hits: Component[] = [];
     const look = (c: Component) => {
       const el = c.getEl(frame) as HTMLElement | undefined;
-      if (!el?.getBoundingClientRect || c.get('type') === 'textnode') return;
+      if (!el?.getBoundingClientRect || c.get('type') === 'textnode' || c.get('locked') === true) return; // locked: not picked, nor what it holds
       const b = screenBox(frame!, el);
       if (!(b.width * b.height)) return;
       if (c.get('selectable') && encloses(box, b)) hits.push(c);
@@ -584,6 +585,7 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
     e.preventDefault();
     e._parentEvent?.preventDefault(); // a page that scrolls stays where it is
     const comp = editor.getSelectedAll().length === 1 ? editor.getSelected() : undefined;
+    if (isLocked(comp)) return; // stays where it is
     if (comp && isFree(comp, activeFrame(editor))) {
       // Free: 1 pixel, 10 with Shift. Quick presses become one undo step, like other quick edits.
       const step = e.shiftKey ? 10 : 1;

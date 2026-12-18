@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 4 done**. Their checks pass since 18 December 2026: phase 3's, the reference site's header from an empty page, and phase 4's, its area card photo placed by hand. Phase 5 (layers): update 1 of 4 done. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 4 done**. Their checks pass since 18 December 2026: phase 3's, the reference site's header from an empty page, and phase 4's, its area card photo placed by hand. Phase 5 (layers): updates 1 and 2 of 4 done. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -275,7 +275,11 @@ In four small updates:
    on the canvas in every frame that shows it, with its name in the frame being edited. Double-click a name to rename
    it (Enter or leaving the field keeps it, Escape does not, empty goes back to the usual name); one undo step; keys
    typed there do not reach the canvas. Double-clicking elsewhere on the row still shows the element.
-2. **Lock.** A locked element cannot be selected or moved on the canvas; its row still selects it.
+2. **Lock.** Done (18 December 2026), tests: `tests/layers.spec.ts`, in `editor/lock.ts`. A lock button on each
+   row (shown all the time while locked). Locked, clicks on the canvas go through it to what is under it, in every
+   frame, and the same for what it holds; box selection skips it. Its row still selects it, to change it in the
+   panel: then it has no handles and the arrow keys leave it. Saved with the site; the exported page is the same.
+   One undo step (undo also brings back the selection of the time, as the engine does).
 3. **Drag to reorder.** Rows dragged to another place or into another box, with a line where it lands.
 4. **Hide per size.** The eye hides it on the screen size being edited (as Show on, saved and exported) instead of
    only in the editor.
