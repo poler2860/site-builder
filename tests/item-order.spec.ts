@@ -1,4 +1,4 @@
-// Order: first, in place or last among its neighbours, on each screen size.
+// Order: first, normal or last among its neighbours, on each screen size.
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -54,10 +54,10 @@ test('no Order outside a row, stack or grid', async () => {
   await expect(order()).toHaveCount(0);
 });
 
-test('a card: In place to start with', async () => {
+test('a card: Normal to start with', async () => {
   for (const d of DEVICES) expect(await shown(d)).toEqual(['First', 'Second', 'Third']);
   await card('desktop', 'First thing').click({ position: { x: 4, y: 4 } });
-  await expect(place('In place')).toHaveAttribute('aria-pressed', 'true');
+  await expect(place('Normal')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('Last on Mobile: only the phone changes; one undo step', async () => {
@@ -73,7 +73,7 @@ test('Last on Mobile: only the phone changes; one undo step', async () => {
   await expect(undo()).toBeDisabled();
 });
 
-test('Last on Tablet holds on phones too; In place on Mobile then undoes it there only', async () => {
+test('Last on Tablet holds on phones too; Normal on Mobile then undoes it there only', async () => {
   await device('Tablet');
   await place('Last').click();
   await expect.poll(() => shown('tablet')).toEqual(['Second', 'Third', 'First']);
@@ -81,7 +81,7 @@ test('Last on Tablet holds on phones too; In place on Mobile then undoes it ther
   expect(await shown('desktop')).toEqual(['First', 'Second', 'Third']);
   await device('Mobile');
   await expect(place('Last')).toHaveAttribute('aria-pressed', 'true');
-  await place('In place').click();
+  await place('Normal').click();
   await expect.poll(() => shown('mobile')).toEqual(['First', 'Second', 'Third']);
   expect(await shown('tablet')).toEqual(['Second', 'Third', 'First']);
 });

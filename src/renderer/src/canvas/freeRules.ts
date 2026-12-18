@@ -1,0 +1,61 @@
+// Free position: an element placed by hand in its box (position: absolute), pinned to a side or the centre on each
+// axis so it behaves when the box changes size. Pure rules: from boxes to styles and back.
+//
+// Centring does not use translate (hover effects do): both sides are set, left d and right -d, with auto margins,
+// which puts an element of known width at the centre moved by d. Down, the same with top, bottom and a height.
+
+export type PinX = 'left' | 'center' | 'right';
+export type PinY = 'top' | 'center' | 'bottom';
+export type Styles = Record<string, string>;
+
+/** Where the element is, in its box's padding area. */
+export interface Placed { x: number; y: number; width: number; height: number }
+/** The size of the box's padding area. */
+export interface Room { width: number; height: number }
+
+/** Every property free position writes. */
+export const FREE_PROPS = ['position', 'left', 'right', 'top', 'bottom', 'margin-left', 'margin-right', 'margin-top', 'margin-bottom'];
+
+const r = (n: number) => `${Math.round(n)}px`;
+
+export function pinXStyles(p: Placed, room: Room, pin: PinX): Styles {
+  if (pin === 'left') return { left: r(p.x), right: 'auto', 'margin-left': '0px', 'margin-right': '0px' };
+  if (pin === 'right') return { left: 'auto', right: r(room.width - p.x - p.width), 'margin-left': '0px', 'margin-right': '0px' };
+  const d = p.x + p.width / 2 - room.width / 2;
+  return { left: r(d), right: r(-d), 'margin-left': 'auto', 'margin-right': 'auto', width: r(p.width) };
+}
+
+export function pinYStyles(p: Placed, room: Room, pin: PinY): Styles {
+  if (pin === 'top') return { top: r(p.y), bottom: 'auto', 'margin-top': '0px', 'margin-bottom': '0px' };
+  if (pin === 'bottom') return { top: 'auto', bottom: r(room.height - p.y - p.height), 'margin-top': '0px', 'margin-bottom': '0px' };
+  const d = p.y + p.height / 2 - room.height / 2;
+  return { top: r(d), bottom: r(-d), 'margin-top': 'auto', 'margin-bottom': 'auto', height: r(p.height) };
+}
+
+/**
+ * Free, exactly where it is. It keeps its width (a free element otherwise shrinks to its content), never wider than
+ * its box on a small screen.
+ */
+export function freeStyles(p: Placed, room: Room, pinX: PinX = 'left', pinY: PinY = 'top'): Styles {
+  return { position: 'absolute', width: r(p.width), 'max-width': '100%', ...pinXStyles(p, room, pinX), ...pinYStyles(p, room, pinY) };
+}
+
+/** Which way it is pinned, from the element's own (written) values. */
+export function readPins(own: (prop: string) => string | undefined): { x: PinX; y: PinY } {
+  const auto = (v: string | undefined) => !v || v === 'auto';
+  const x: PinX = own('margin-left') === 'auto' && !auto(own('left')) && !auto(own('right')) ? 'center' : auto(own('left')) && !auto(own('right')) ? 'right' : 'left';
+  const y: PinY = own('margin-top') === 'auto' && !auto(own('top')) && !auto(own('bottom')) ? 'center' : auto(own('top')) && !auto(own('bottom')) ? 'bottom' : 'top';
+  return { x, y };
+}
+
+/** The distance shown for a pin: from the left or right edge, or from the centre. */
+export function offsetOf(pin: PinX | PinY, own: (prop: string) => string | undefined, axis: 'x' | 'y'): number {
+  const prop = pin === 'right' ? 'right' : pin === 'bottom' ? 'bottom' : axis === 'x' ? 'left' : 'top';
+  return Math.round(parseFloat(own(prop) ?? '0') || 0);
+}
+
+/** The styles for a new distance from the pinned edge (or the centre). */
+export function offsetStyles(pin: PinX | PinY, axis: 'x' | 'y', n: number): Styles {
+  if (pin === 'center') return axis === 'x' ? { left: r(n), right: r(-n) } : { top: r(n), bottom: r(-n) };
+  return { [pin]: r(n) };
+}
