@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 4 done**. Their checks pass since 18 December 2026: phase 3's, the reference site's header from an empty page, and phase 4's, its area card photo placed by hand. Phase 5 (layers): updates 1 and 2 of 4 done. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 4 done**. Their checks pass since 18 December 2026: phase 3's, the reference site's header from an empty page, and phase 4's, its area card photo placed by hand. Phase 5 (layers): updates 1 to 3 of 4 done. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -280,7 +280,11 @@ In four small updates:
    frame, and the same for what it holds; box selection skips it. Its row still selects it, to change it in the
    panel: then it has no handles and the arrow keys leave it. Saved with the site; the exported page is the same.
    One undo step (undo also brings back the selection of the time, as the engine does).
-3. **Drag to reorder.** Rows dragged to another place or into another box, with a line where it lands.
+3. **Drag to reorder.** Done (18 December 2026), tests: `tests/layers.spec.ts`, rules in `panels/treeDrop.ts`.
+   Press a row and move: over a row that can hold it, its top quarter is before, its bottom quarter after and the
+   middle inside (a highlighted row); over one that cannot, the top half before and the bottom half after (a line).
+   Below an open row, after means first inside it. The canvas's rules decide what may go where (nothing into itself,
+   shared headers and footers stay apart). One undo step; Escape cancels; the dragged element is selected after.
 4. **Hide per size.** The eye hides it on the screen size being edited (as Show on, saved and exported) instead of
    only in the editor.
 

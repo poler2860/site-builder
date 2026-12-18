@@ -646,3 +646,7 @@ button.swatch:hover { transform: scale(1.08); }
 .canvas-area[data-draw] { cursor: crosshair; }
 
 .tree-rename { min-width: 0; border: 1px solid var(--accent); border-radius: 4px; padding: 1px 4px; background: var(--bg-panel); color: var(--text); font: inherit; user-select: text; }
+.tree.dragging, .tree.dragging * { cursor: grabbing; }
+.tree-row.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.tree-row.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+.tree-row.drop-inside { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
