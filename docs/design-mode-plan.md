@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 5 done**. Their checks pass since 18 December 2026: phase 3's, the reference site's header from an empty page, and phase 4's, its area card photo placed by hand. Phase 6 (components) is next; it needs its own short plan first. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 5 done**. Their checks pass since 18 December 2026: phase 3's, the reference site's header from an empty page, and phase 4's, its area card photo placed by hand. Phase 6 (components) is next: its plan is below, with two open decisions (4 and 5). Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -291,8 +291,38 @@ In four small updates:
    the Design panel always agree. One undo step.
 
 ### Phase 6: components (large)
-Reusable pieces with linked copies and own words per copy, built on the symbols behind shared headers. Needs its own
-short plan first: today styles are copied to every linked element by hand.
+Reusable pieces with linked copies and own words per copy, built on the symbols behind shared headers.
+
+**What we know (spike, 18 December 2026).** The engine's symbols do most of it. A card made into a component, with
+three linked copies: words changed in one copy reach the others; a part of a copy marked as its own (the engine's
+"symbol override" for `components`) keeps its words while the others change, also when typed on the canvas; a part
+added to any copy reaches all of them, including the one with its own words; undo takes a change back from all
+copies at once; the marks survive saving and reopening. Styles belong to element IDs, so `styles.ts` writes every
+style to each linked copy (as for shared headers and footers today); every style change in the app goes through it.
+
+**How it works for the person using it.**
+- Any element except a whole section can become a component: "Make a component", with a name. It stays where it is,
+  as the first copy. Headers and footers stay as they are (shared on every page of a language).
+- Insert has a Components list: placing one adds a linked copy. A copy is marked in Layers and on the selection card
+  ("Component: Card, 3 copies").
+- Structure and styles are the same in every copy: change one copy, all follow.
+- Words and pictures are each copy's own, as people expect when they fill in a row of cards. A part can be set to
+  "Same in every copy" (and back), and "Use in every copy" sends this copy's words to all of them.
+- A style can be set as "Only this copy" (the area cards' top line colours). Such a style is kept on that copy; the
+  others still follow each other.
+- "Unlink this copy" makes it an ordinary element. Removing a component from the list unlinks all its copies.
+
+**Rules.** A component does not hold another component, yet. Copies on a translated page get their own component
+per language, as shared headers do. The exported page is plain HTML, as now. Each action is one undo step.
+
+**In small updates**, each with its own tests:
+1. **Make a component and place copies.** Button, name, Insert's Components list, marks in Layers and on the card.
+2. **Own words and pictures.** Per copy by default; Same in every copy; Use in every copy.
+3. **Own styles.** "Only this copy" per style: `styles.ts` skips copies that keep that style as their own (a list
+   saved on the element), and Reset puts it back in step.
+4. **Unlink and manage.** Unlink a copy; rename and remove a component; components on other pages and languages.
+5. **The check:** the reference site's three area cards rebuilt as one component with three copies (own words,
+   photo and top line colour each), matching the real ones at all three sizes, with no custom CSS.
 
 ### Phase 7: release (medium)
 Full reference site test, help and README, old files, Linux packages. Ships as **beta** in 0.7.0.
@@ -332,4 +362,5 @@ Milestone 6 continues on `master`; both modes need links, pages and export. Sugg
 | 1 | Real layout with optional free position, or free drawing everywhere? | Real layout (agreed 16 December 2026) |
 | 2 | Separate Design mode, or replace today's editor? | Separate mode (agreed 16 December 2026) |
 | 3 | Phase 0 before milestone 6 links? | Yes (agreed 16 December 2026) |
-| 4 | Components in 0.7.0, or later? | Open. Later, if phases 3 and 4 run long |
+| 4 | Components in 0.7.0, or later? | Open. Phases 3 to 5 are done; proposed: in 0.7.0 |
+| 5 | Words in a copy of a component: its own, or the same in every copy? | Open. Proposed: its own by default, as in other design tools; headers and footers stay the same everywhere |
