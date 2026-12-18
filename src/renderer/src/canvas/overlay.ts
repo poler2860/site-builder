@@ -17,7 +17,8 @@ import { componentAt, findDrop, type Drop } from './reorder';
 import { drawnElement, isDrawTool, type DrawTool } from './draw';
 import { flushEdits } from '../editor/flush';
 import { asOneStep } from '../editor/undoStep';
-import { freeMover, isFree } from './freeMove';
+import { boxOf, freeMover, isFree, snapLinesFor } from './freeMove';
+import { snapMove, type Guide, type Lines } from './snap';
 
 const HANDLES: Handle[] = ['n', 'e', 's', 'w', 'nw', 'ne', 'sw', 'se']; // corners last: on top
 
@@ -65,6 +66,8 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
   /** An element being drawn: where it goes, and the box drawn so far (page pixels), if big enough to count. */
   let drawing: { frame: Frame; drop: Drop | null; box: Box | null } | null = null;
   let selectBox: Box | null = null;
+  /** Snap guides of a free element being dragged, in its frame's pixels. */
+  let guides: { frame: Frame; lines: Guide[] } | null = null;
 
   // ---- Drawing ---------------------------------------------------------------
 
@@ -128,7 +131,7 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
     }
     const hovered = em.get('componentHovered') as Component | undefined;
     const under = em.getCurrentFrame()?.model as Frame | undefined;
-    if (hovered && under && !typing && !resizing && !moving && !drawing && !selectBox && !all.includes(hovered) && hovered.get('type') !== 'wrapper') {
+    if (hovered && under && !typing && !resizing && !moving && !guides && !drawing && !selectBox && !all.includes(hovered) && hovered.get('type') !== 'wrapper') {
       const el = hovered.getEl(under) as HTMLElement | undefined;
       if (el?.isConnected) {
         const box = screenBox(under, el);
@@ -150,6 +153,11 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
         const b = frameToScreen(frame, box);
         mark('ov-box', b);
         mark('ov-size', { x: b.x + b.width / 2, y: b.y + b.height }, `${Math.round(box.width)} × ${Math.round(box.height)}`);
+      }
+    } else if (guides) {
+      for (const g of guides.lines) {
+        const b = frameToScreen(guides.frame, g);
+        mark('ov-guide', { ...b, width: Math.max(1, b.width), height: Math.max(1, b.height) });
       }
     } else if (moving) {
       const { frame, drop } = moving;
@@ -326,11 +334,13 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
     const dimmed: HTMLElement[] = [];
     // A free element is moved by hand instead: its distances follow the mouse, on this screen size.
     let free: ((dx: number, dy: number) => Record<string, string>) | null = null;
+    let snapFrom: { box: Box; lines: Lines } | null = null;
     const finish = (cancel: boolean) => {
       mine.forEach((off) => off());
       if (!started) return;
       if (free) {
         free = null;
+        guides = null;
         endStyleDrag(cancel); // one undo step; Escape puts it back
         doc.documentElement.classList.remove('sb-moving');
         area.removeAttribute('data-moving');
@@ -369,12 +379,18 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
           if (isFree(comp, f)) {
             flushEdits();
             free = freeMover(editor, comp, frameDevice(f));
+            const el = comp.getEl(f) as HTMLElement;
+            snapFrom = { box: boxOf(el), lines: snapLinesFor(el) };
             startStyleDrag();
           }
         }
         if (free) {
           m.preventDefault();
-          setStyles(editor, comp, frameDevice(f), free(m.clientX - from.x, m.clientY - from.y));
+          // Edges and centres catch on its box and its neighbours within 6 screen pixels; Ctrl lets it go anywhere.
+          const [dx, dy] = [m.clientX - from.x, m.clientY - from.y];
+          const at = snapFrom && !(m.ctrlKey || m.metaKey) ? snapMove(snapFrom.box, dx, dy, snapFrom.lines, 6 / getCamera().zoom) : { dx, dy, guides: [] };
+          guides = { frame: f, lines: at.guides };
+          setStyles(editor, comp, frameDevice(f), free(at.dx, at.dy));
           poke();
           return;
         }
@@ -595,6 +611,7 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
   return () => {
     if (resizing) endStyleDrag();
     moving = null;
+    guides = null;
     drawing = null;
     offs.forEach((off) => off());
     layer.replaceChildren();

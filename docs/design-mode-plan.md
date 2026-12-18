@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 3 done** (the check, the reference site's header from an empty page, passes since 18 December 2026); **phase 4: updates 1 and 2 of 5 done**, update 3 (snap guides) is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 3 done** (the check, the reference site's header from an empty page, passes since 18 December 2026); **phase 4: updates 1 to 3 of 5 done**, update 4 (align, distribute and stacking order) is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -238,7 +238,11 @@ In five small updates:
    Escape puts it back. The arrow keys move it 1 pixel (10 with `Shift`) instead of in the order; quick presses are
    one undo step. Seen while testing: pinned right at a desktop distance, it can leave a phone's narrow box, which is
    what update 5 warns about.
-3. **Snap guides.** While dragging, edges and centres snap to its box and its neighbours, with lines that show it.
+3. **Snap guides.** Done (18 December 2026), tests: `tests/free-position.spec.ts`, rules in `canvas/snap.ts`.
+   While a free element is dragged, its edges and centre catch on its box (the edges of its padding area and of its
+   content, and the centre) and on the elements next to it, within 6 screen pixels at any zoom; the nearest line wins
+   on each axis. Red lines show every line it sits on, from it to what it caught on. Ctrl (pressed once the drag has
+   started: Ctrl at the press selects) lets it go anywhere. What is under the mouse is not outlined meanwhile.
 4. **Align, distribute and stacking order.** For several free elements; in front and behind (`Ctrl+]`, `Ctrl+[`).
 5. **Off the page.** A warning when a free element leaves its box or the page on a screen size. Then the check.
 

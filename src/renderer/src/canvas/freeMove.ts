@@ -3,6 +3,8 @@ import type { Component, Editor, Frame } from 'grapesjs';
 import { readStyles, type Styles } from '../editor/styles';
 import type { DeviceId } from '../store/app';
 import { offsetOf, offsetStyles, readPins } from './freeRules';
+import type { Box } from './geometry';
+import { linesOf, type Lines } from './snap';
 
 /** Placed by hand in this frame (or, without a frame, where it is being edited). */
 export function isFree(comp: Component, frame?: Frame) {
@@ -24,3 +26,35 @@ export function freeMover(editor: Editor, comp: Component, device: DeviceId): (d
   const sy = pins.y === 'bottom' ? -1 : 1;
   return (dx, dy) => ({ ...offsetStyles(pins.x, 'x', x0 + sx * dx), ...offsetStyles(pins.y, 'y', y0 + sy * dy) });
 }
+
+/**
+ * What a dragged free element can catch on, in its page's pixels: its box (the edges of its padding area and of its
+ * content, and the centre) and the elements next to it.
+ */
+export function snapLinesFor(el: HTMLElement): Lines {
+  const box = el.parentElement;
+  const out: Lines = { x: [], y: [] };
+  if (!box) return out;
+  const add = (b: Box) => {
+    const l = linesOf(b);
+    out.x.push(...l.x);
+    out.y.push(...l.y);
+  };
+  const r = box.getBoundingClientRect();
+  const padding = { x: r.left + box.clientLeft, y: r.top + box.clientTop, width: box.clientWidth, height: box.clientHeight };
+  add(padding);
+  const s = box.ownerDocument.defaultView!.getComputedStyle(box);
+  const [t, ri, b, l] = [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map((v) => parseFloat(v) || 0);
+  if (t + ri + b + l) add({ x: padding.x + l, y: padding.y + t, width: padding.width - l - ri, height: padding.height - t - b });
+  for (const other of Array.from(box.children)) {
+    if (other === el) continue; // (elements of a page are not this window's HTMLElement)
+    const o = other.getBoundingClientRect();
+    if (o.width && o.height) add({ x: o.left, y: o.top, width: o.width, height: o.height });
+  }
+  return out;
+}
+
+export const boxOf = (el: HTMLElement): Box => {
+  const r = el.getBoundingClientRect();
+  return { x: r.left, y: r.top, width: r.width, height: r.height };
+};
