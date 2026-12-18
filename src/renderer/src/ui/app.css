@@ -644,3 +644,5 @@ button.swatch:hover { transform: scale(1.08); }
 .canvas-area[data-mode='design'] .gjs-toolbar-item[draggable='true'] { display: none; }
 /* Design mode: a drawing tool is chosen */
 .canvas-area[data-draw] { cursor: crosshair; }
+
+.tree-rename { min-width: 0; border: 1px solid var(--accent); border-radius: 4px; padding: 1px 4px; background: var(--bg-panel); color: var(--text); font: inherit; user-select: text; }

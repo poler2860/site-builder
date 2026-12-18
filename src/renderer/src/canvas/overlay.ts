@@ -132,12 +132,15 @@ export function attachOverlay(editor: Editor, area: HTMLElement, layer: HTMLElem
     }
     const hovered = em.get('componentHovered') as Component | undefined;
     const under = em.getCurrentFrame()?.model as Frame | undefined;
-    if (hovered && under && !typing && !resizing && !moving && !guides && !drawing && !selectBox && !all.includes(hovered) && hovered.get('type') !== 'wrapper') {
-      const el = hovered.getEl(under) as HTMLElement | undefined;
-      if (el?.isConnected) {
-        const box = screenBox(under, el);
+    // Hovered on the canvas: in the frame under the mouse. From elsewhere (a Layers row): in every frame showing it.
+    const fromOutside = !area.matches(':hover');
+    if (hovered && (under || fromOutside) && !typing && !resizing && !moving && !guides && !drawing && !selectBox && !all.includes(hovered) && hovered.get('type') !== 'wrapper') {
+      for (const f of fromOutside ? frames : [under!]) {
+        const el = hovered.getEl(f) as HTMLElement | undefined;
+        if (!el?.isConnected || !el.getClientRects().length) continue;
+        const box = screenBox(f, el);
         mark('ov-outline ov-hovered', box);
-        mark('ov-name', { x: box.x, y: box.y }, describe(hovered).name);
+        if (f === (fromOutside ? active : under)) mark('ov-name', { x: box.x, y: box.y }, describe(hovered).name);
       }
     }
     const one = all.length === 1 ? all[0] : undefined;
