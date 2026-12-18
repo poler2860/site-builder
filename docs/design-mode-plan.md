@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 2 done; all four updates of phase 3 done**. Its check (the reference site's header from an empty page) found five things missing, listed under phase 3 as updates 5 to 9; updates 5 to 9 are done, and the check passes (18 December 2026), with order on a screen size added after it. Phase 4 is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 3 done** (the check, the reference site's header from an empty page, passes since 18 December 2026); **phase 4: update 1 of 5 done**, update 2 (moving by hand) is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -218,12 +218,25 @@ Left over: on phones the real header has the menu button after the languages; he
 order cannot change with the screen size. A later update: **order on a screen size** (for example "last on phones").
 
 **Order on a screen size.** Done (18 December 2026), tests: `tests/item-order.spec.ts`. An element in a row, stack or
-grid has Order, under Show on: First, In place or Last, for the screen size being edited (CSS `order`). Last on Tablet
-holds on phones too, unless Mobile has its own; In place on a smaller size undoes a larger size's choice there.
+grid has Order, under Show on: First, Normal or Last, for the screen size being edited (CSS `order`). Last on Tablet
+holds on phones too, unless Mobile has its own; Normal on a smaller size undoes a larger size's choice there.
 
 ### Phase 4: free position (medium)
 Free switch, pins, snap guides, align and distribute, stacking order, return to flow on small sizes.
 **Done when** the reference site's area card photo can be placed by hand and holds at all three sizes.
+
+In five small updates:
+1. **Free and pins.** Done (18 December 2026), tests: `tests/free-position.spec.ts`, rules in `canvas/freeRules.ts`.
+   Position: In the flow, or Free. Free keeps it exactly where it was (absolute, in its box, which becomes relative),
+   with its width, never wider than its box; its neighbours close up. Pin across (left, centre, right) and down (top,
+   centre, bottom), each with its distance; changing a pin does not move it. Centred uses both sides and auto margins,
+   not translate (hover effects use that). Written for the screen size being edited, so In the flow on Mobile puts it
+   back in the layout on phones only. Sections stay in the page's flow. One undo step each.
+2. **Moving by hand.** Dragging a free element moves it, keeping its pins; arrow keys move it 1 pixel (10 with
+   `Shift`). One undo step each.
+3. **Snap guides.** While dragging, edges and centres snap to its box and its neighbours, with lines that show it.
+4. **Align, distribute and stacking order.** For several free elements; in front and behind (`Ctrl+]`, `Ctrl+[`).
+5. **Off the page.** A warning when a free element leaves its box or the page on a screen size. Then the check.
 
 ### Phase 5: layers (small)
 Rename, lock, drag to reorder, show the hovered element on the canvas, hide per size.

@@ -13,6 +13,7 @@ import { Content } from './Content';
 import { SectionActions } from './SectionActions';
 import { ShowOn } from './ShowOn';
 import { Order } from './Order';
+import { Position } from './Position';
 import { DesignProvider } from './context';
 import { Layout, Size, Spacing } from './layout';
 import { Border, Effects, FillSection, ShadowOpacity, Text } from './looks';
@@ -66,6 +67,7 @@ export function DesignPanel({ comp }: { comp: Component }) {
         <Content />
         {kind !== 'page' && <ShowOn />}
         {kind !== 'page' && <Order />}
+        {kind !== 'page' && <Position />}
         {kind === 'box' && <Layout />}
         {kind !== 'page' && kind !== 'line' && kind !== 'icon' && <Size media={kind === 'media'} />}
         <Spacing margin={kind !== 'page'} />

@@ -1,0 +1,188 @@
+// Phase 4: free position. An element placed by hand in its box, pinned to a side or the centre.
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { closeApp, exportPage, launch, openTemplate, tempDir, type Launched } from './helpers';
+import { freeStyles, offsetOf, offsetStyles, pinXStyles, pinYStyles, readPins } from '../src/renderer/src/canvas/freeRules';
+
+test.describe.configure({ mode: 'serial' });
+
+test.describe('rules', () => {
+  const p = { x: 10, y: 20, width: 100, height: 50 };
+  const room = { width: 300, height: 200 };
+
+  test('free where it is: pinned top left, keeping its width', () => {
+    expect(freeStyles(p, room)).toEqual({
+      position: 'absolute', width: '100px', 'max-width': '100%',
+      left: '10px', right: 'auto', 'margin-left': '0px', 'margin-right': '0px',
+      top: '20px', bottom: 'auto', 'margin-top': '0px', 'margin-bottom': '0px',
+    });
+  });
+
+  test('pins: right and bottom measure from those sides; centre from the middle', () => {
+    expect(pinXStyles(p, room, 'right')).toMatchObject({ left: 'auto', right: '190px' });
+    expect(pinYStyles(p, room, 'bottom')).toMatchObject({ top: 'auto', bottom: '130px' });
+    // Its centre is at 60, the box's at 150: 90 to the left of the middle.
+    expect(pinXStyles(p, room, 'center')).toEqual({ left: '-90px', right: '90px', 'margin-left': 'auto', 'margin-right': 'auto', width: '100px' });
+    expect(pinYStyles(p, room, 'center')).toEqual({ top: '-55px', bottom: '55px', 'margin-top': 'auto', 'margin-bottom': 'auto', height: '50px' });
+  });
+
+  test('pins and distances read back from the styles', () => {
+    const read = (s: Record<string, string>) => (prop: string) => s[prop];
+    const right = { ...pinXStyles(p, room, 'right'), ...pinYStyles(p, room, 'bottom') };
+    expect(readPins(read(right))).toEqual({ x: 'right', y: 'bottom' });
+    expect(offsetOf('right', read(right), 'x')).toBe(190);
+    const centre = { ...pinXStyles(p, room, 'center'), ...pinYStyles(p, room, 'center') };
+    expect(readPins(read(centre))).toEqual({ x: 'center', y: 'center' });
+    expect(offsetOf('center', read(centre), 'x')).toBe(-90);
+    expect(readPins(read(freeStyles(p, room)))).toEqual({ x: 'left', y: 'top' });
+    expect(offsetStyles('center', 'x', 12)).toEqual({ left: '12px', right: '-12px' });
+    expect(offsetStyles('bottom', 'y', 8)).toEqual({ bottom: '8px' });
+  });
+});
+
+test.describe('app', () => {
+  const shots = process.env.SHOTS_DIR;
+  const work = tempDir('free-position');
+  let app: Launched['app'];
+  let win: Page;
+  const errors: string[] = [];
+  type Device = 'desktop' | 'tablet' | 'mobile';
+  const DEVICES: Device[] = ['desktop', 'tablet', 'mobile'];
+  const frame = (d: Device) => win.frameLocator(`.gjs-frame-wrapper[data-device="${d}"] .gjs-frame`);
+  const card = (d: Device, title = 'First thing') => frame(d).locator('h3', { hasText: title }).locator('xpath=..');
+  const grid = (d: Device) => card(d).locator('xpath=..');
+  const seg = (group: string, option: string) => win.getByRole('group', { name: group, exact: true }).getByRole('button', { name: option, exact: true });
+  const undo = () => win.getByRole('button', { name: 'Undo', exact: true });
+  const css = (l: Locator, prop: string) => l.evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), prop);
+  /** Where an element is in its box's padding area, in page pixels. */
+  const at = (l: Locator) => l.evaluate((el) => {
+    const a = el.getBoundingClientRect();
+    const box = el.parentElement!;
+    const b = box.getBoundingClientRect();
+    return { x: Math.round(a.left - b.left - box.clientLeft), y: Math.round(a.top - b.top - box.clientTop), width: Math.round(a.width), room: box.clientWidth };
+  });
+  async function device(name: string) {
+    await win.getByRole('group', { name: 'Screen size' }).getByRole('button', { name, exact: true }).click();
+    await win.waitForTimeout(500);
+  }
+  const undoAll = async () => {
+    for (let i = 0; i < 30; i++) {
+      await win.waitForTimeout(150);
+      if (!(await undo().isEnabled())) return;
+      await undo().click({ timeout: 2000 }).catch(() => undefined);
+    }
+    throw new Error('Undo stayed on');
+  };
+
+  test.beforeAll(async () => {
+    ({ app, win } = await launch(join(work, 'data'), [], { SITE_BUILDER_DESIGN_MODE: '1' }));
+    win.on('pageerror', (e) => errors.push(e.message));
+    await openTemplate(win);
+    await win.getByRole('group', { name: 'Mode' }).getByRole('button', { name: 'Design' }).click();
+    await expect(win.locator('.gjs-frame')).toHaveCount(3);
+    await win.waitForTimeout(800);
+    await win.getByRole('tab', { name: 'Design', exact: true }).click();
+  });
+  test.afterAll(async () => {
+    if (app) await closeApp(app);
+  });
+
+  test('a section has no Position: it stays in the page', async () => {
+    await frame('desktop').locator('section', { hasText: 'What we do' }).first().click({ position: { x: 4, y: 4 } });
+    await expect(win.locator('.sel-card')).toBeVisible();
+    await expect(win.getByRole('group', { name: 'Position', exact: true })).toHaveCount(0);
+  });
+
+  test('Free: it stays exactly where it was, its neighbours close up; one undo step', async () => {
+    await card('desktop').click({ position: { x: 4, y: 4 } });
+    await expect(seg('Position', 'In the flow')).toHaveAttribute('aria-pressed', 'true');
+    const before = await at(card('desktop'));
+    const second = await at(card('desktop', 'Second thing'));
+    await seg('Position', 'Free').click();
+    for (const d of DEVICES) await expect.poll(() => css(card(d), 'position'), d).toBe('absolute');
+    expect(await css(grid('desktop'), 'position')).toBe('relative');
+    const after = await at(card('desktop'));
+    expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
+    expect(Math.abs(after.width - before.width)).toBeLessThanOrEqual(1);
+    // The second card takes the first place.
+    expect((await at(card('desktop', 'Second thing'))).x).toBeLessThan(second.x);
+    await expect(seg('Pin across', 'Left')).toHaveAttribute('aria-pressed', 'true');
+    await expect(seg('Pin down', 'Top')).toHaveAttribute('aria-pressed', 'true');
+    if (shots) await win.screenshot({ path: join(shots, 'free.png') });
+    await undo().click();
+    await expect.poll(() => css(card('desktop'), 'position')).toBe('static');
+    expect(await css(grid('desktop'), 'position')).toBe('static');
+    await expect(undo()).toBeDisabled();
+    await seg('Position', 'Free').click();
+    await expect.poll(() => css(card('desktop'), 'position')).toBe('absolute');
+  });
+
+  test('pinned right: it does not move; then 0 from the right puts it at the right edge', async () => {
+    const before = await at(card('desktop'));
+    await seg('Pin across', 'Right').click();
+    await expect(seg('Pin across', 'Right')).toHaveAttribute('aria-pressed', 'true');
+    const after = await at(card('desktop'));
+    expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(1);
+    const input = win.getByLabel('From the right', { exact: true });
+    await expect(input).toHaveValue(String(before.room - before.x - before.width));
+    await input.fill('0');
+    await input.press('Enter');
+    await expect.poll(async () => { const a = await at(card('desktop')); return a.room - a.x - a.width; }).toBe(0);
+    // On a narrower tablet it stays at the right edge.
+    const t = await at(card('tablet'));
+    expect(Math.abs(t.room - t.x - t.width)).toBeLessThanOrEqual(1);
+  });
+
+  test('pinned to the centre: it stays put, and keeps to the middle of a narrower box', async () => {
+    const before = await at(card('desktop'));
+    await seg('Pin across', 'Centre').click();
+    const after = await at(card('desktop'));
+    expect(Math.abs(after.x - before.x)).toBeLessThanOrEqual(1);
+    // The field shows the distance from the centre now, not the one typed for the right side.
+    await expect(win.getByLabel('From the centre across', { exact: true })).toHaveValue(String(Math.round(after.x + after.width / 2 - after.room / 2)));
+    await win.getByLabel('From the centre across', { exact: true }).fill('0');
+    await win.getByLabel('From the centre across', { exact: true }).press('Enter');
+    for (const d of DEVICES) {
+      await expect.poll(async () => { const a = await at(card(d)); return Math.round(Math.abs(a.x + a.width / 2 - a.room / 2)); }, d).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('pinned to the bottom: it stays put', async () => {
+    const before = await at(card('desktop'));
+    await seg('Pin down', 'Bottom').click();
+    await expect(seg('Pin down', 'Bottom')).toHaveAttribute('aria-pressed', 'true');
+    const after = await at(card('desktop'));
+    expect(Math.abs(after.y - before.y)).toBeLessThanOrEqual(1);
+    await expect(win.getByLabel('From the bottom', { exact: true })).toBeVisible();
+  });
+
+  test('In the flow on Mobile: back in the grid on phones only', async () => {
+    await device('Mobile');
+    await expect(seg('Position', 'Free')).toHaveAttribute('aria-pressed', 'true');
+    await seg('Position', 'In the flow').click();
+    await expect.poll(() => css(card('mobile'), 'position')).toBe('static');
+    expect(await css(card('desktop'), 'position')).toBe('absolute');
+    expect(await css(card('tablet'), 'position')).toBe('absolute');
+    // It is the first card again there, above the second.
+    const [a, b] = await Promise.all([card('mobile').boundingBox(), card('mobile', 'Second thing').boundingBox()]);
+    expect(a!.y).toBeLessThan(b!.y);
+    await device('Desktop');
+  });
+
+  test('the exported page keeps it', async () => {
+    const target = join(work, 'free.html');
+    await exportPage(app, win, target);
+    const html = readFileSync(target, 'utf8');
+    const id = await card('desktop').getAttribute('id');
+    expect(html).toMatch(new RegExp(`#${id}\\{[^}]*position:absolute`));
+    expect(html).toMatch(new RegExp(`@media \\(max-width: 480px\\)\\{[^@]*#${id}\\{[^}]*position:static`));
+    await undoAll();
+    expect(await css(card('desktop'), 'position')).toBe('static');
+  });
+
+  test('no errors on the page', () => {
+    expect(errors).toEqual([]);
+  });
+});

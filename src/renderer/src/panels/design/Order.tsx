@@ -19,7 +19,7 @@ export function Order() {
     <div className="show-on order-row">
       <StyleRow label="Order" props={['order']} hint="Where it goes among the elements next to it, on this screen size">
         <Segmented<Place> label="Order" value={value} onChange={pick}
-          options={[{ value: 'first', label: 'First' }, { value: 'placed', label: 'In place' }, { value: 'last', label: 'Last' }]} />
+          options={[{ value: 'first', label: 'First' }, { value: 'placed', label: 'Normal' }, { value: 'last', label: 'Last' }]} />
       </StyleRow>
     </div>
   );
