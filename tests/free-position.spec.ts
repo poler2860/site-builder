@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { closeApp, exportPage, launch, openTemplate, tempDir, type Launched } from './helpers';
 import { freeStyles, offsetOf, offsetStyles, pinXStyles, pinYStyles, readPins } from '../src/renderer/src/canvas/freeRules';
+import { linesOf, snapAxis, snapMove } from '../src/renderer/src/canvas/snap';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -38,6 +39,36 @@ test.describe('rules', () => {
     expect(readPins(read(freeStyles(p, room)))).toEqual({ x: 'left', y: 'top' });
     expect(offsetStyles('center', 'x', 12)).toEqual({ left: '12px', right: '-12px' });
     expect(offsetStyles('bottom', 'y', 8)).toEqual({ bottom: '8px' });
+  });
+});
+
+test.describe('snap rules', () => {
+  const room = linesOf({ x: 0, y: 0, width: 300, height: 200 });
+
+  test('the nearest line within reach wins; out of reach, nothing', () => {
+    expect(snapAxis([3, 50, 97], room.x, 6)).toMatchObject({ delta: -3 });
+    expect(snapAxis([10, 50, 90], room.x, 6)).toBeNull();
+    // Its centre (148) is 2 from the box's (150), closer than its left edge (5) to 0.
+    expect(snapAxis([5, 148, 291], room.x, 6)).toMatchObject({ delta: 2 });
+  });
+
+  test('a move is caught on both axes, with a guide for each line it sits on', () => {
+    const start = { x: 40, y: 40, width: 100, height: 50 };
+    const r = snapMove(start, -37, 113, room, 6);
+    expect(r).toMatchObject({ dx: -40, dy: 110 }); // left edge on 0, bottom on 200
+    expect(r.guides).toEqual([
+      { x: 0, y: 0, width: 0, height: 200 },
+      { x: 0, y: 200, width: 300, height: 0 },
+    ]);
+    // Far from every line it moves freely, without guides.
+    expect(snapMove(start, 30, 20, room, 6)).toEqual({ dx: 30, dy: 20, guides: [] });
+  });
+
+  test('lines of a neighbour count too, and a guide runs from it to the element', () => {
+    const lines = linesOf({ x: 200, y: 300, width: 50, height: 50 });
+    const r = snapMove({ x: 0, y: 0, width: 40, height: 40 }, 158, 2, lines, 6);
+    expect(r.dx).toBe(160); // right edge on the neighbour's left edge (200)
+    expect(r.guides).toEqual([{ x: 200, y: 2, width: 0, height: 348 }]);
   });
 });
 
@@ -193,16 +224,21 @@ test.describe('app', () => {
     return { x: b.x + (r.x + r.width * at.x) * k, y: b.y + (r.y + r.height * at.y) * k, k };
   }, at);
   /** Drag on the screen from a point of an element by a distance in page pixels. */
-  async function dragBy(l: Locator, dx: number, dy: number, during?: () => Promise<void>) {
+  /** Drag on the screen from a point of an element by a distance in page pixels. */
+  async function dragBy(l: Locator, dx: number, dy: number, during?: () => Promise<void>, exactly = false) {
     const a = await point(l, { x: 0.5, y: 0.2 });
     await win.mouse.move(a.x, a.y);
     await win.mouse.down();
     await win.mouse.move(a.x + 3, a.y, { steps: 2 });
+    if (exactly) await win.keyboard.down('Control'); // once moving: Ctrl at the press is for selecting
     await win.mouse.move(a.x + dx * a.k, a.y + dy * a.k, { steps: 8 });
     await during?.();
     await win.mouse.up();
+    if (exactly) await win.keyboard.up('Control');
     await win.waitForTimeout(200);
   }
+  /** Exactly by that distance: Ctrl turns snapping off. */
+  const dragExactly = (l: Locator, dx: number, dy: number, during?: () => Promise<void>) => dragBy(l, dx, dy, during, true);
   const freeFirstCard = async () => {
     await card('desktop').click({ position: { x: 4, y: 4 } });
     await seg('Position', 'Free').click();
@@ -214,7 +250,7 @@ test.describe('app', () => {
     await freeFirstCard();
     const before = await at(card('desktop'));
     const second = await at(card('desktop', 'Second thing'));
-    await dragBy(card('desktop').locator('h3'), 60, 40);
+    await dragExactly(card('desktop').locator('h3'), 60, 40);
     const after = await at(card('desktop'));
     expect(Math.abs(after.x - before.x - 60)).toBeLessThanOrEqual(2);
     expect(Math.abs(after.y - before.y - 40)).toBeLessThanOrEqual(2);
@@ -228,14 +264,14 @@ test.describe('app', () => {
 
   test('Escape while dragging puts it back', async () => {
     const before = await at(card('desktop'));
-    await dragBy(card('desktop').locator('h3'), 80, 30, () => win.keyboard.press('Escape'));
+    await dragExactly(card('desktop').locator('h3'), 80, 30, () => win.keyboard.press('Escape'));
     expect(await at(card('desktop'))).toEqual(before);
   });
 
   test('pinned right, it moves the same way and keeps the pin', async () => {
     await seg('Pin across', 'Right').click();
     const before = await at(card('desktop'));
-    await dragBy(card('desktop').locator('h3'), 30, 0);
+    await dragExactly(card('desktop').locator('h3'), 30, 0);
     const after = await at(card('desktop'));
     expect(Math.abs(after.x - before.x - 30)).toBeLessThanOrEqual(2);
     await expect(seg('Pin across', 'Right')).toHaveAttribute('aria-pressed', 'true');
@@ -257,13 +293,49 @@ test.describe('app', () => {
     expect((await at(card('desktop'))).x).toBe(before.x);
   });
 
+  // ---- Snap guides (update 3) ----
+
+  const guides = () => win.locator('.ov-guide');
+
+  test('dragged near its box\'s left edge it snaps onto it, with a guide while dragging', async () => {
+    await seg('Pin across', 'Left').click();
+    await win.getByLabel('From the left', { exact: true }).fill('30');
+    await win.getByLabel('From the left', { exact: true }).press('Enter');
+    await expect.poll(async () => (await at(card('desktop'))).x).toBe(30);
+    let shown = 0;
+    await dragBy(card('desktop').locator('h3'), -26, 0, async () => {
+      shown = await guides().count();
+      await expect(win.locator('.ov-hovered')).toHaveCount(0); // what is under the mouse is not offered meanwhile
+      if (shots) await win.screenshot({ path: join(shots, 'snap.png') });
+    });
+    expect(shown).toBeGreaterThan(0);
+    await expect(guides()).toHaveCount(0);
+    expect((await at(card('desktop'))).x).toBe(0);
+  });
+
+  test('with Ctrl held it goes exactly where the mouse says', async () => {
+    // At 40 its right edge would be 16 from the third card's left: close enough to snap at this zoom.
+    await dragExactly(card('desktop').locator('h3'), 40, 0, async () => expect(guides()).toHaveCount(0));
+    expect((await at(card('desktop'))).x).toBe(40);
+  });
+
+  test('its centre snaps to its box\'s centre', async () => {
+    const a = await at(card('desktop'));
+    const to = a.room / 2 + 5 - (a.x + a.width / 2);
+    await dragBy(card('desktop').locator('h3'), to, 0);
+    const b = await at(card('desktop'));
+    expect(Math.abs(b.x + b.width / 2 - b.room / 2)).toBeLessThanOrEqual(1);
+    await undo().click(); await undo().click(); await undo().click();
+    await win.waitForTimeout(300);
+  });
+
   test('dragged in the phone frame, it moves on phones only', async () => {
     // Pinned right at a desktop distance it is off the narrow phone box (update 5 warns of that): pin it left.
     await seg('Pin across', 'Left').click();
     await expect.poll(async () => (await at(card('mobile'))).x).toBeGreaterThanOrEqual(0);
     const desktop = await at(card('desktop'));
     const phone = await at(card('mobile'));
-    await dragBy(card('mobile').locator('h3'), 20, 15);
+    await dragExactly(card('mobile').locator('h3'), 20, 15);
     const moved = await at(card('mobile'));
     expect(Math.abs(moved.y - phone.y - 15)).toBeLessThanOrEqual(2);
     expect(await at(card('desktop'))).toEqual(desktop);

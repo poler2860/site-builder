@@ -634,6 +634,7 @@ button.swatch:hover { transform: scale(1.08); }
 /* Design mode: dragging to another place */
 .ov-target { outline: 1px dashed color-mix(in srgb, var(--accent) 70%, transparent); background: color-mix(in srgb, var(--accent) 5%, transparent); }
 .ov-dropline { background: var(--accent); border-radius: 2px; box-shadow: 0 0 0 1px #fff; }
+.ov-guide { background: #e5484d; }
 .canvas-area[data-moving] .gjs-toolbar { visibility: hidden; } /* not display: none, or the engine places it wrongly afterwards */
 .canvas-area[data-moving] { cursor: grabbing; }
 /* The engine's move button: dragging the element itself does that in Design mode. */
