@@ -115,6 +115,7 @@ npm install          # also downloads the Electron binary
 npm run dev          # app with hot reload
 npm run typecheck
 npm test             # builds, then runs Playwright tests against Electron
+npm run test:hidden  # the same, on a screen you never see (X11, needs xvfb-run): keep working meanwhile
 npm run dist:linux   # AppImage + pacman package in release/
 ```
 
