@@ -282,6 +282,23 @@ test('border sides: a line on one side only, the others follow it when turned ba
   for (const name of ['top', 'right', 'bottom', 'left']) await expect(side(name)).toHaveAttribute('aria-pressed', 'true');
 });
 
+test("a button's background from its style shows as a colour, and None takes it away", async () => {
+  await select('.sb-cta .btn', { x: 24, y: 12 }); // inside its rounded corners
+  await win.mouse.move(5, 5); // not its hover colour (it fades back)
+  await win.waitForTimeout(400);
+  const bg = () => css('.sb-cta .btn', 'background-color');
+  const before = await bg();
+  expect(before).not.toBe('rgba(0, 0, 0, 0)');
+  const fill = win.getByRole('group', { name: 'Background', exact: true });
+  await expect(fill.getByRole('button', { name: 'Colour' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(win.getByRole('button', { name: 'Background colour', exact: true })).toBeVisible();
+  await fill.getByRole('button', { name: 'None' }).click();
+  await expect.poll(bg).toBe('rgba(0, 0, 0, 0)');
+  await expect(fill.getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'true');
+  await win.keyboard.press('Control+z');
+  await expect.poll(bg).toBe(before);
+});
+
 test('a font picked for one element is loaded and embedded in the export', async () => {
   await select('h1');
   await win.getByRole('button', { name: 'Font', exact: true }).click();

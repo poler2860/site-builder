@@ -130,8 +130,13 @@ const FILL_PROPS = ['background', 'background-color', 'background-image', 'backg
 function currentFill(snap: StyleSnapshot): Fill {
   const image = parseFill(snap.declared('background-image', 'background'));
   if (image.kind === 'image' || image.kind === 'gradient') return image;
-  return parseFill(snap.declared('background-color', 'background'));
+  const written = snap.declared('background-color', 'background');
+  // Nothing written, but painted all the same (a button's style): a colour, shown as it is, that None can take away.
+  if (written === undefined && !transparent(snap.computed?.backgroundColor)) return { kind: 'color', color: '' };
+  return parseFill(written);
 }
+
+const transparent = (c: string | undefined) => !c || c === 'transparent' || /^rgba\([^)]*,\s*0\)$/.test(c);
 
 export function FillSection() {
   const { snap, set, comp } = useDesign();
@@ -168,7 +173,7 @@ export function FillSection() {
         onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} />
       {fill.kind === 'color' && (
         <div className="ctl-row"><span className="ctl-label">Colour</span>
-          <SmartColor label="Background colour" value={fill.color} shown={snap.computed?.backgroundColor} onChange={(color, now) => write({ kind: 'color', color }, now)} />
+          <SmartColor label="Background colour" value={fill.color || undefined} shown={snap.computed?.backgroundColor} onChange={(color, now) => write({ kind: 'color', color }, now)} />
         </div>
       )}
       {fill.kind === 'gradient' && (
