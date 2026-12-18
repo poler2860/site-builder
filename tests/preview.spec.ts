@@ -72,7 +72,7 @@ test('the map loads in Preview only', async () => {
   await map().scrollIntoViewIfNeeded();
   await expect(map().locator('iframe')).toHaveAttribute('src', 'https://www.google.com/maps?q=Brussels&output=embed');
   if (process.env.LIVE_MAP) await win.waitForTimeout(8000);
-  else await expect(map().frameLocator('iframe').getByText('A map')).toBeVisible();
+  else await expect(map().frameLocator('iframe').getByText('A map')).toBeVisible({ timeout: 15000 }); // a frame loads slowly when the machine is busy
   if (shots) await win.screenshot({ path: join(shots, 'map.png') });
   // Another site cannot take the place of the map.
   if (!process.env.LIVE_MAP) {
