@@ -1,9 +1,11 @@
 // Moving a free element by hand: a drag or the arrow keys change its distances from its pins, on one screen size.
 import type { Component, Editor, Frame } from 'grapesjs';
-import { readStyles, type Styles } from '../editor/styles';
+import { readStyles, setStyles, type Styles } from '../editor/styles';
+import { asOneStep } from '../editor/undoStep';
 import type { DeviceId } from '../store/app';
 import { offsetOf, offsetStyles, readPins } from './freeRules';
 import type { Box } from './geometry';
+import { BEHIND_BOX, alignMoves, distributeMoves, layerOf, layerZ, type AlignTo, type Layer, type Move } from './align';
 import { linesOf, type Lines } from './snap';
 
 /** Placed by hand in this frame (or, without a frame, where it is being edited). */
@@ -58,3 +60,64 @@ export const boxOf = (el: HTMLElement): Box => {
   const r = el.getBoundingClientRect();
   return { x: r.left, y: r.top, width: r.width, height: r.height };
 };
+
+// ---- Align, distribute and stacking order ------------------------------------
+
+/**
+ * What align and distribute act on: the free elements selected in the same box as `comp`, when there are two or
+ * more; otherwise `comp` alone, lined up in its box.
+ */
+export function arrangeGroup(editor: Editor, comp: Component, frame?: Frame): Component[] {
+  const parent = comp.parent();
+  const group = editor.getSelectedAll().filter((c) => c.parent() === parent && isFree(c, frame));
+  return group.length > 1 && group.includes(comp) ? group : [comp];
+}
+
+/** The padding area of an element's box, in its page's pixels. */
+function roomOf(el: HTMLElement): Box {
+  const box = el.parentElement!;
+  const r = box.getBoundingClientRect();
+  return { x: r.left + box.clientLeft, y: r.top + box.clientTop, width: box.clientWidth, height: box.clientHeight };
+}
+
+function moveAll(editor: Editor, comps: Component[], device: DeviceId, moves: Move[]) {
+  asOneStep(editor, () => comps.forEach((c, i) => {
+    const { dx, dy } = moves[i];
+    if (Math.round(dx) || Math.round(dy)) setStyles(editor, c, device, freeMover(editor, c, device)(dx, dy), true);
+  }));
+}
+
+/** Line them up: one element in its box, several with each other. */
+export function alignFree(editor: Editor, comps: Component[], side: AlignTo, device: DeviceId, frame?: Frame) {
+  const els = comps.map((c) => c.getEl(frame) as HTMLElement);
+  if (els.some((el) => !el)) return;
+  const boxes = els.map(boxOf);
+  moveAll(editor, comps, device, alignMoves(boxes, side, comps.length === 1 ? roomOf(els[0]) : undefined));
+}
+
+/** Even gaps between three or more, across or down. */
+export function distributeFree(editor: Editor, comps: Component[], axis: 'x' | 'y', device: DeviceId, frame?: Frame) {
+  const els = comps.map((c) => c.getEl(frame) as HTMLElement);
+  if (comps.length < 3 || els.some((el) => !el)) return;
+  moveAll(editor, comps, device, distributeMoves(els.map(boxOf), axis));
+}
+
+/** Its stacking order now, in this frame. */
+export function layerIn(comp: Component, frame?: Frame): Layer {
+  const el = comp.getEl(frame) as HTMLElement | undefined;
+  return el ? layerOf(el.ownerDocument.defaultView!.getComputedStyle(el).zIndex) : 'normal';
+}
+
+/** Behind, as usual or in front of the other elements of its box, on one screen size. */
+export function setLayer(editor: Editor, comp: Component, layer: Layer, device: DeviceId, frame?: Frame) {
+  const el = comp.getEl(frame) as HTMLElement | undefined;
+  const parent = comp.parent();
+  if (!el?.parentElement || !parent) return;
+  const view = el.ownerDocument.defaultView!;
+  const neighbours = Array.from(el.parentElement.children).filter((o) => o !== el).map((o) => view.getComputedStyle(o).zIndex);
+  const z = layerZ(layer, neighbours);
+  asOneStep(editor, () => {
+    if (layer === 'behind' && view.getComputedStyle(el.parentElement!).isolation !== 'isolate') setStyles(editor, parent, 'desktop', BEHIND_BOX, true);
+    setStyles(editor, comp, device, { 'z-index': z === 'auto' && device === 'desktop' ? '' : z }, true);
+  });
+}

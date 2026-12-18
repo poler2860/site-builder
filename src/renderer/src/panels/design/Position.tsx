@@ -1,6 +1,12 @@
 // Position: in the flow (the box's layout places it), or free (placed by hand in its box, pinned to a side or the
 // centre). Written for the screen size being edited, so a free element can return to the flow on phones.
-import { elementOf } from '../../canvas/frames';
+import {
+  AlignCenterHorizontal, AlignCenterVertical, AlignEndHorizontal, AlignEndVertical, AlignHorizontalDistributeCenter,
+  AlignStartHorizontal, AlignStartVertical, AlignVerticalDistributeCenter,
+} from 'lucide-react';
+import type { AlignTo, Layer } from '../../canvas/align';
+import { activeFrame, elementOf } from '../../canvas/frames';
+import { alignFree, arrangeGroup, distributeFree, layerIn, setLayer } from '../../canvas/freeMove';
 import { freeStyles, offsetOf, offsetStyles, pinXStyles, pinYStyles, readPins, type PinX, type PinY, type Placed, type Room } from '../../canvas/freeRules';
 import { setStyles } from '../../editor/styles';
 import { asOneStep } from '../../editor/undoStep';
@@ -70,9 +76,51 @@ export function Position() {
                 onChange={(n) => set(offsetStyles(pins.y, 'y', n))} />
             </div>
           </StyleRow>
+          <Arrange />
           <p className="panel-note tight">Pinned to a side, it keeps its distance from that side when its box changes size.</p>
         </>
       )}
     </Section>
+  );
+}
+
+const ALIGN: { side: AlignTo; label: string; Icon: typeof AlignStartVertical }[] = [
+  { side: 'left', label: 'Align left', Icon: AlignStartVertical },
+  { side: 'center', label: 'Align centres across', Icon: AlignCenterVertical },
+  { side: 'right', label: 'Align right', Icon: AlignEndVertical },
+  { side: 'top', label: 'Align top', Icon: AlignStartHorizontal },
+  { side: 'middle', label: 'Align middles', Icon: AlignCenterHorizontal },
+  { side: 'bottom', label: 'Align bottom', Icon: AlignEndHorizontal },
+];
+
+/** Align and distribute (one element in its box, or the free elements selected in it), and stacking order. */
+function Arrange() {
+  const { editor, comp, device } = useDesign();
+  const frame = activeFrame(editor);
+  const group = arrangeGroup(editor, comp, frame);
+  const several = group.length > 1;
+  const layer = layerIn(comp, frame);
+  return (
+    <>
+      <StyleRow label="Align" props={[]} hint={several ? `The ${group.length} free elements selected, with each other` : 'In its box'} stacked>
+        <div className="icon-row" role="group" aria-label="Align">
+          {ALIGN.map(({ side, label, Icon }) => (
+            <button key={side} type="button" className="icon-btn" aria-label={label} title={label}
+              onClick={() => alignFree(editor, group, side, device, frame)}><Icon size={15} /></button>
+          ))}
+          <span className="icon-row-gap" />
+          <button type="button" className="icon-btn" aria-label="Even gaps across" disabled={group.length < 3}
+            title={group.length < 3 ? 'Select three or more free elements in this box' : 'Even gaps across'}
+            onClick={() => distributeFree(editor, group, 'x', device, frame)}><AlignHorizontalDistributeCenter size={15} /></button>
+          <button type="button" className="icon-btn" aria-label="Even gaps down" disabled={group.length < 3}
+            title={group.length < 3 ? 'Select three or more free elements in this box' : 'Even gaps down'}
+            onClick={() => distributeFree(editor, group, 'y', device, frame)}><AlignVerticalDistributeCenter size={15} /></button>
+        </div>
+      </StyleRow>
+      <StyleRow label="Stacking" props={['z-index']} hint="Over or under the other elements of its box (Ctrl+] and Ctrl+[)">
+        <Segmented<Layer> label="Stacking" value={layer} onChange={(l) => setLayer(editor, comp, l, device, frame)}
+          options={[{ value: 'behind', label: 'Back' }, { value: 'normal', label: 'Normal' }, { value: 'front', label: 'Front' }]} />
+      </StyleRow>
+    </>
   );
 }

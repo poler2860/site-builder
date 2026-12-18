@@ -397,6 +397,8 @@ button { cursor: pointer; }
 .ctl-label { color: var(--text-muted); font-size: var(--fs-sm); }
 .ctl-value { min-width: 0; display: flex; align-items: center; }
 .segmented.full { display: flex; width: 100%; }
+.icon-row { display: flex; align-items: center; gap: 2px; }
+.icon-row-gap { flex: 1; }
 .segmented.full button { flex: 1; min-width: 0; padding: 0 4px; justify-content: center; font-size: var(--fs-sm); }
 .num-input {
   display: inline-flex; align-items: center; height: 28px; padding: 0 6px; gap: 2px; flex: none;
