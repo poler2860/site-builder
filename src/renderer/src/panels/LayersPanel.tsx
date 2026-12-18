@@ -1,4 +1,7 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useReducer, useRef, useState } from 'react';
+import { DEVICES } from '../editor/config';
+import { hiddenOn, toggleHidden } from '../editor/visibility';
+import { useApp } from '../store/app';
 import { accepts } from '../canvas/reorder';
 import { placeFor, zoneAt, type Zone } from './treeDrop';
 import { asOneStep } from '../editor/undoStep';
@@ -8,7 +11,7 @@ import { useEditorEvents } from '../editor/hooks';
 import { showElement } from '../ui/editorActions';
 import { describe } from '../editor/names';
 
-const EVENTS = 'component:add component:remove component:update:components component:toggled component:update:name component:update:locked layer:component page';
+const EVENTS = 'component:add component:remove component:update:components component:toggled component:update:name component:update:locked layer:component page undo redo';
 
 const visibleChildren = (c: Component) =>
   c.components().filter((ch: Component) => ch.get('type') !== 'textnode' && ch.get('layerable') !== false);
@@ -148,7 +151,16 @@ function LayerRow({ c, depth, editor, open, toggle, selected }: {
   const kids = visibleChildren(c);
   const isOpen = open.has(c.cid);
   const isSel = selected.includes(c);
-  const visible = editor.Layers.isVisible(c);
+  // The eye: shown or hidden on the screen size being edited (as Show on in the Design panel).
+  const device = useApp((st) => st.device);
+  const [, bump] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const classes = c.classes;
+    classes.on('add remove reset', bump); // class changes send no editor event
+    return () => { classes.off('add remove reset', bump); };
+  }, [c]);
+  const visible = !hiddenOn(c).includes(device);
+  const sizeName = DEVICES[device].name;
   const locked = c.get('locked') === true;
   const drag = useContext(RowDrag)!;
   const dropHere = drag.drop?.row === c ? drag.drop.zone : undefined;
@@ -217,8 +229,10 @@ function LayerRow({ c, depth, editor, open, toggle, selected }: {
         </button>
         <button
           className={'icon-btn tree-action' + (visible ? '' : ' on')}
-          aria-label={visible ? 'Hide' : 'Show'}
-          onClick={(e) => { e.stopPropagation(); editor.Layers.setVisible(c, !visible); }}
+          aria-label={visible ? `Hide on ${sizeName}` : `Show on ${sizeName}`}
+          aria-pressed={!visible}
+          title={visible ? `Hide on ${sizeName}: visitors on ${sizeName} do not see it` : `Hidden on ${sizeName}: show it there again`}
+          onClick={(e) => { e.stopPropagation(); toggleHidden(editor, c, device); }}
         >
           {visible ? <Eye size={14} /> : <EyeOff size={14} />}
         </button>
