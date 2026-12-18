@@ -375,6 +375,7 @@ const A = '#5b4cf5';
 
 const T = {
   heading: svg(r(14, 24, 92, 14, 0.6, 2)),
+  menu: svg(r(14, 29, 16, 6, 0.4) + r(36, 29, 18, 6, 0.4) + r(60, 29, 16, 6, 0.4) + r(90, 22, 16, 3, 0.7, 1.5, A) + r(90, 30.5, 16, 3, 0.7, 1.5, A) + r(90, 39, 16, 3, 0.7, 1.5, A)),
   text: svg(r(14, 18, 92, 4) + r(14, 26, 86, 4) + r(14, 34, 92, 4) + r(14, 42, 60, 4)),
   button: svg(r(34, 22, 52, 20, 1, 10, A)),
   image: svg(r(22, 10, 76, 44, 0.9, 3, '#c9c3ff') + `<path d="M30 48 L48 30 L62 42 L72 34 L90 48 Z" fill="#fff" opacity=".7"/>`),
@@ -450,6 +451,12 @@ const ELEMENT_BLOCKS: BlockDef[] = [
   {
     id: 'card', label: 'Card', category: ELEMENTS, thumb: T.card,
     content: styled(`<div class="sb-card" data-gjs-name="Card"><h3 class="sb-card-title">Card title</h3><p class="sb-card-text">A short text about this subject.</p></div>`, '.sb-card-title{margin:0 0 10px 0;}.sb-card-text{margin:0;color:var(--color-muted);}', 'card'),
+  },
+  {
+    // Links in a row; on tablets and phones they fold into a menu button that opens them (runtime.ts).
+    id: 'menu', label: 'Menu', category: ELEMENTS, thumb: T.menu,
+    content: styled(`<div class="sb-fold" data-sb-menu data-gjs-name="Menu">${menuButton}<nav class="sb-menu" data-gjs-name="Menu links">${link('Home', 'index.html')}${link('About', '#about')}${link('Contact', '#contact')}</nav></div>`,
+      '.sb-fold{display:inline-flex;align-items:center;max-width:100%;}.sb-menu{display:flex;align-items:center;gap:24px;}.sb-nav-link{color:var(--color-muted);text-decoration:none;}.sb-nav-link:hover{color:var(--color-primary);}'),
   },
   {
     id: 'language', label: 'Languages', category: ELEMENTS, thumb: T.language,

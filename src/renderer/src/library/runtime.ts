@@ -37,7 +37,10 @@ const PARTS: Record<string, Part> = {
       `.sb-menu-btn .sb-icon{font-size:inherit;color:inherit;}` +
       `@media (max-width:992px){.sb-live .sb-menu-btn{display:inline-flex;}` +
       `.sb-live .sb-menu:not([data-sb-open]){display:none!important;}` +
-      `.sb-live .sb-menu{flex-basis:100%;flex-direction:column;align-items:stretch;gap:4px;padding:8px 0;}.sb-live .sb-menu>a:not(.btn){padding:10px 0;}}`,
+      `.sb-live .sb-menu{flex-basis:100%;flex-direction:column;align-items:stretch;gap:4px;padding:8px 0;}.sb-live .sb-menu>a:not(.btn){padding:10px 0;}` +
+      // The Menu element sits in any box: its links open as a panel under the button, over what is below.
+      `.sb-live .sb-fold{position:relative;}.sb-live .sb-fold>.sb-menu{position:absolute;top:100%;right:0;z-index:50;min-width:220px;padding:8px 20px;` +
+      `background:var(--color-background);color:var(--color-text);border:1px solid var(--color-border);border-radius:var(--radius);box-shadow:var(--shadow-lg);}.sb-live .sb-fold>.sb-menu[data-sb-left]{right:auto;left:0;}}`,
     js: `
   function setMenu(root, open) {
     var btn = root.querySelector('.sb-menu-btn');
@@ -45,6 +48,9 @@ const PARTS: Record<string, Part> = {
     if (!btn || !menu) return;
     menu.toggleAttribute('data-sb-open', open);
     btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    // A Menu element near the left edge opens to the right instead, to stay on the screen.
+    menu.removeAttribute('data-sb-left');
+    if (open && menu.getBoundingClientRect().left < 8) menu.setAttribute('data-sb-left', '');
   }
   doc.addEventListener('click', function (e) {
     if (idle()) return;

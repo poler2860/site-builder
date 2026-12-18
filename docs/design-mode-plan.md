@@ -1,6 +1,6 @@
 # Design mode: plan
 
-Status: **phases 0 to 2 done; all four updates of phase 3 done**. Its check (the reference site's header from an empty page) found five things missing, listed under phase 3 as updates 5 to 9; updates 5 to 8 are done, 9 (a menu that folds) is next. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
+Status: **phases 0 to 2 done; all four updates of phase 3 done**. Its check (the reference site's header from an empty page) found five things missing, listed under phase 3 as updates 5 to 9; updates 5 to 9 are done; the check is to be run again. Milestone 6 is released as 0.6.0 and merged in. Try it with `SITE_BUILDER_DESIGN_MODE=1 npm run dev`. Branch: `canvas`. Written 16 December 2026 against version 0.5.0. "The reference site" is a real, finished site of the size this app is for, rebuilt as the test of each phase.
 
 ## Goal
 
@@ -196,8 +196,11 @@ What is missing, as five more small updates before phase 3 is done:
 8. **Push to the end.** Done (18 December 2026), tests: `tests/spacing-auto.spec.ts`. The Outside boxes take a
    number or `auto`, and show `auto` when it is set: it takes all the room left on that side, so `auto` on the left
    pushes the menu to the right end of the bar, and on both sides centres an element. Inside stays numbers only.
-9. **A menu that folds.** On phones the menu becomes a menu button; that exists only inside the Header sections, not
-   as an element to put in any box.
+9. **A menu that folds.** Done (18 December 2026), tests: `tests/menu-element.spec.ts`. Insert > Elements > Menu: links
+   in a row, only as wide as they need. On tablets and phones (992 pixels and less, like the Header sections) they
+   fold into a menu button, which opens them as a panel under it, over what is below; near the left edge of the
+   screen it opens to the right. Escape, a click elsewhere or a link closes it. While it is selected in the editor,
+   the links show, to be edited.
 
 ### Phase 4: free position (medium)
 Free switch, pins, snap guides, align and distribute, stacking order, return to flow on small sizes.
