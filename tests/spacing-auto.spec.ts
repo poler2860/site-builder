@@ -91,6 +91,20 @@ test('inside spacing takes numbers only', async () => {
   await expect(input('Inside left')).not.toHaveAttribute('title', /auto/);
 });
 
+test('with all sides linked, auto still goes on its own side only, and unlinks them', async () => {
+  const link = win.getByRole('button', { name: 'Outside: same on all sides' });
+  if ((await link.getAttribute('aria-pressed')) !== 'true') await link.click();
+  await type('Outside top', '10');
+  const margins = () => title().evaluate((el) => { const s = getComputedStyle(el); return [s.marginTop, s.marginRight, s.marginBottom, s.marginLeft]; });
+  await expect.poll(margins).toEqual(['10px', '10px', '10px', '10px']);
+  await type('Outside left', 'auto');
+  await expect.poll(async () => (await room()).right).toBe(10);
+  expect((await margins()).slice(0, 3)).toEqual(['10px', '10px', '10px']);
+  await expect(link).toHaveAttribute('aria-pressed', 'false');
+  await expect(input('Outside left')).toHaveValue('auto');
+  await expect(input('Outside top')).toHaveValue('10');
+});
+
 test('no errors on the page', () => {
   expect(errors).toEqual([]);
 });

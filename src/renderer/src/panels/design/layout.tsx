@@ -232,7 +232,12 @@ function SpaceBox({ box, children }: { box: Box; children?: React.ReactNode }) {
   const [linked, setLinked] = useState(() => values.every((v) => v.n === values[0].n && !v.auto));
   const change = (side: Side, n: number | null | 'auto') => {
     const v = n === null ? '0px' : n === 'auto' ? 'auto' : `${n}px`;
-    set(linked ? Object.fromEntries(sides.map((s) => [s, v])) : { [`${box}-${side}`]: v }, n === 'auto');
+    // "auto" is for one side (pushing it away from that side), so it never goes all round; the sides then differ.
+    if (n === 'auto') {
+      setLinked(false);
+      return set({ [`${box}-${side}`]: v }, true);
+    }
+    set(linked ? Object.fromEntries(sides.map((s) => [s, v])) : { [`${box}-${side}`]: v });
   };
   const name = BOX_LABEL[box];
   return (
