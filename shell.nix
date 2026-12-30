@@ -10,16 +10,16 @@
 let
   # Keep in step with "electron" in package.json. To update: change the version, then copy
   # the two hashes from node_modules/electron/checksums.json (electron-v<version>-linux-*.zip).
-  electronVersion = "45.5.0";
+  electronVersion = "45.6.1";
   electronZip =
     {
       x86_64-linux = {
         arch = "x64";
-        sha256 = "36b44cd0c3d355ee74557bea2353e4539f96e1a09733a52a052bd093134a6142";
+        sha256 = "c0970f342bf3d1483195437015f1bb0d319478f6c3d210d538ed21e4222f6a3c";
       };
       aarch64-linux = {
         arch = "arm64";
-        sha256 = "f2bd21b4167dbf0d27968347127afa6703161fdb513b1f3c61da5de9289cac0a";
+        sha256 = "1943c907c218ad10579a0cab7b2a0e19c4ad3c3c0206f571de58b1cdba536213";
       };
     }
     .${pkgs.stdenv.hostPlatform.system}
