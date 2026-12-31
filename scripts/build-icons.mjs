@@ -3,7 +3,7 @@
 //
 // Run after changing the list or the package version:  npm run icons
 
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -35,6 +35,16 @@ const SOCIAL = {
 
 const draw = (node) => node.map(([tag, { key, ...attrs }]) => `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(' ')}/>`).join('');
 
+/** A drawing by name. An icon that Lucide renamed is found through its old name, so our names stay the same. */
+async function iconData(name) {
+  const file = join(root, `node_modules/lucide-react/dist/esm/icons/${name}.mjs`);
+  const { __iconData } = await import(file);
+  if (__iconData) return __iconData;
+  const renamed = readFileSync(file, 'utf8').match(/from '\.\/([\w-]+)\.mjs'/)?.[1];
+  if (!renamed) throw new Error(`No drawing for ${name}`);
+  return iconData(renamed);
+}
+
 const icons = {};
 const groups = { Social: [] };
 for (const [name, body] of Object.entries(SOCIAL)) {
@@ -45,7 +55,7 @@ for (const [group, list] of Object.entries(GROUPS)) {
   groups[group] = [];
   for (const entry of list.split(' ')) {
     const [name, ...words] = entry.split(':');
-    const { __iconData } = await import(join(root, `node_modules/lucide-react/dist/esm/icons/${name}.mjs`));
+    const __iconData = await iconData(name);
     if (icons[name]) throw new Error(`${name} is listed twice`);
     icons[name] = [[name.replace(/-\d$/, '').replaceAll('-', ' '), ...words].join(' '), draw(__iconData.node)];
     groups[group].push(name);
